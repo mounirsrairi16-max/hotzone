@@ -45,6 +45,16 @@ func _run() -> void:
 			var cm := node as MeshInstance3D
 			print("D5_COL depot_v5 visible=%s shadow=%s" % [str(cm.visible), str(cm.cast_shadow)])
 			ok = ok and not cm.visible and cm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# 1b) Every collision shell mesh ("depot_v5-col" x2 -> Godot names "depot_v5", "depot_v52")
+	# must be hidden so none draws over the new warehouse visuals.
+	var shells := scene.find_children("depot_v5*", "MeshInstance3D", true, false)
+	var shells_ok := shells.size() >= 1
+	for sh in shells:
+		var sm := sh as MeshInstance3D
+		print("D5_SHELL %s visible=%s shadow=%s" % [sm.name, str(sm.visible), str(sm.cast_shadow)])
+		shells_ok = shells_ok and not sm.visible and sm.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	print("D5_SHELLS %d hidden_all=%s" % [shells.size(), str(shells_ok)])
+	ok = ok and shells_ok
 	# 2) Map materials: old container_* materials must be gone from the map visual mesh.
 	var map_root: Node = scene.get_child(0)
 	var mats := {}
