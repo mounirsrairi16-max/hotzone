@@ -16,6 +16,41 @@ const WH_LOD_FILES := ["warehouse_lod0.glb", "warehouse_lod1.glb", "warehouse_lo
 const WH_LOD_RANGES := [[0.0, 30.0], [30.0, 60.0], [60.0, 170.0]]
 ## [x, z, yaw_deg]: gable doorway side. Left warehouse door faces south (-z), right faces north (+z).
 const WAREHOUSES := [[-24.0, 0.0, 0.0], [24.0, 0.0, 180.0]]
+## Look fix for the warehouse: the source albedo maps are very dark, so under the depot's
+## overcast light the brick/roof read as near-black and the shaded side as colourless.
+## 1) Each textured warehouse material gets a brighter albedo tint (multiplier over its map).
+## 2) A soft, shadowless cool fill light lifts the faces that the depot sun does not reach.
+## 3) Two warm, shadowless lamps per warehouse light the hall so the interior keeps its colour.
+const WH_ALBEDO_TINT := {
+	"brick_abandoned-warehouse": Color(1.65, 1.37, 1.26),
+	"wall_high_abandoned-warehouse": Color(1.30, 1.18, 1.10),
+	"wall_low_abandoned-warehouse": Color(1.35, 1.45, 1.25),
+	"roof_abandoned-warehouse": Color(1.40, 1.25, 1.15),
+	"wood_abandoned-warehouse": Color(1.45, 1.30, 1.15),
+	"steel_abandoned-warehouse": Color(1.35, 1.28, 1.20),
+	"rack_abandoned-warehouse": Color(1.35, 1.25, 1.15),
+	"beam_abandoned-warehouse": Color(1.35, 1.25, 1.15),
+	"office_abandoned-warehouse": Color(1.30, 1.22, 1.15),
+	"shutter_abandoned-warehouse": Color(1.35, 1.22, 1.12),
+	"floor_abandoned-warehouse": Color(1.40, 1.28, 1.16),
+}
+const WH_TINT_DEFAULT := Color(1.30, 1.22, 1.15)
+## Opposite to the depot sun (depot look: sun rot -54, 22) so it only fills shaded faces.
+const WH_FILL_ROT := Vector3(-35.0, -22.0, 0.0)
+const WH_FILL_COLOR := Color(0.80, 0.86, 0.96)
+const WH_FILL_ENERGY := 0.45
+const WH_LAMP_COLOR := Color(1.0, 0.86, 0.70)
+const WH_LAMP_ENERGY := 1.8
+const WH_LAMP_RANGE := 15.0
+## Lamp positions in warehouse-local space [x, y, z] (two per hall, under the roof beams).
+const WH_LAMPS := [[0.0, 4.8, -5.5], [0.0, 4.8, 5.5]]
+## Old loading ramps of the previous warehouse are still inside the map GLB mesh "depot_Props"
+## (material depot_plate) and its collision. In Depot v5 they poke out of the new warehouse
+## corners at the spawn ends and read as big black diagonal walls. Each box [x0, x1, z0, z1]
+## holds nothing but ramp triangles, so those are cut out of the mesh and its collision.
+const OLD_RAMP_BOXES := [[-33.05, -29.75, 9.75, 15.85], [29.75, 33.05, -15.85, -9.75]]
+const OLD_RAMP_Y_MIN := -0.05
+const OLD_RAMP_Y_MAX := 3.1
 
 ## Container LODs (LOD0/1/2 = 4,208 / 1,683 / 730 tris), texture size per LOD.
 const CT_LOD_FILES := ["container_lod0.glb", "container_lod1.glb", "container_lod2.glb"]
@@ -43,14 +78,18 @@ const CONTAINERS := [
 
 
 static func apply(root: Node3D) -> void:
-	# The map GLB node "depot_v5-col" (Godot name "depot_v5") is collision only: hide its
-	# collision shell mesh so it never draws over the new warehouse visuals.
-	var col := root.find_child("depot_v5", true, false) as MeshInstance3D
-	if col != null:
+	# The map GLB carries the collision-only shell of both warehouses. Godot imports the two
+	# "depot_v5-col" nodes as "depot_v5" and "depot_v52"; hide every one of them, otherwise
+	# the second shell draws its dark collision mesh over the real warehouse (black gable
+	# walls and dark patches over the brick).
+	for n in root.find_children("depot_v5*", "MeshInstance3D", true, false):
+		var col := n as MeshInstance3D
 		col.visible = false
 		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_remove_old_ramps(root)
 	_add_warehouses(root)
 	_add_containers(root)
+	_add_warehouse_lighting(root)
 
 
 static func _first_mesh(n: Node) -> MeshInstance3D:
@@ -73,7 +112,109 @@ static func _mesh_of(file_name: String) -> Mesh:
 	var mi := _first_mesh(tmp)
 	var mesh: Mesh = mi.mesh if mi != null else null
 	tmp.free()
+	if mesh != null:
+		_tint_warehouse_materials(mesh)
 	return mesh
+
+
+## Brighter albedo tint for every textured warehouse material (shared mesh -> done once).
+static func _tint_warehouse_materials(mesh: Mesh) -> void:
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as BaseMaterial3D
+		if mat == null or mat.albedo_texture == null:
+			continue
+		if WH_ALBEDO_TINT.has(mat.resource_name):
+			mat.albedo_color = WH_ALBEDO_TINT[mat.resource_name]
+		else:
+			mat.albedo_color = WH_TINT_DEFAULT
+
+
+## Cool shadowless fill for the shaded warehouse faces + two warm shadowless lamps per hall.
+static func _add_warehouse_lighting(root: Node3D) -> void:
+	var holder := Node3D.new()
+	holder.name = "DepotV5_Lighting"
+	root.add_child(holder)
+	var fill := DirectionalLight3D.new()
+	fill.name = "WarehouseFill"
+	fill.rotation_degrees = WH_FILL_ROT
+	fill.light_color = WH_FILL_COLOR
+	fill.light_energy = WH_FILL_ENERGY
+	fill.light_specular = 0.0
+	fill.shadow_enabled = false
+	holder.add_child(fill)
+	for wi in WAREHOUSES.size():
+		var w: Array = WAREHOUSES[wi]
+		var origin := Vector3(float(w[0]), 0.0, float(w[1]))
+		var basis := _basis(float(w[2]))
+		for li in WH_LAMPS.size():
+			var p: Array = WH_LAMPS[li]
+			var lamp := OmniLight3D.new()
+			lamp.name = "Warehouse%d_Lamp%d" % [wi, li]
+			lamp.position = origin + basis * Vector3(float(p[0]), float(p[1]), float(p[2]))
+			lamp.light_color = WH_LAMP_COLOR
+			lamp.light_energy = WH_LAMP_ENERGY
+			lamp.omni_range = WH_LAMP_RANGE
+			lamp.omni_attenuation = 1.0
+			lamp.light_specular = 0.2
+			lamp.shadow_enabled = false
+			holder.add_child(lamp)
+
+
+static func _in_old_ramp_box(v: Vector3) -> bool:
+	if v.y < OLD_RAMP_Y_MIN or v.y > OLD_RAMP_Y_MAX:
+		return false
+	for b in OLD_RAMP_BOXES:
+		if v.x >= float(b[0]) and v.x <= float(b[1]) and v.z >= float(b[2]) and v.z <= float(b[3]):
+			return true
+	return false
+
+
+## Cut the two old loading ramps out of the map mesh "depot_Props" and its trimesh collider.
+static func _remove_old_ramps(root: Node3D) -> void:
+	var props := root.find_child("depot_Props", true, false) as MeshInstance3D
+	if props == null or props.mesh == null:
+		return
+	var src: Mesh = props.mesh
+	var out := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var arrays := src.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var src_idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var tri_count: int = (src_idx.size() / 3) if src_idx.size() > 0 else verts.size() / 3
+		var new_idx := PackedInt32Array()
+		var removed := 0
+		for t in tri_count:
+			var ia: int = src_idx[t * 3] if src_idx.size() > 0 else t * 3
+			var ib: int = src_idx[t * 3 + 1] if src_idx.size() > 0 else t * 3 + 1
+			var ic: int = src_idx[t * 3 + 2] if src_idx.size() > 0 else t * 3 + 2
+			if _in_old_ramp_box(verts[ia]) and _in_old_ramp_box(verts[ib]) and _in_old_ramp_box(verts[ic]):
+				removed += 1
+				continue
+			new_idx.append(ia)
+			new_idx.append(ib)
+			new_idx.append(ic)
+		if removed == 0:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		else:
+			arrays[Mesh.ARRAY_INDEX] = new_idx
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(s))
+	props.mesh = out
+	for n in props.find_children("*", "CollisionShape3D", true, false):
+		var shape := (n as CollisionShape3D).shape
+		if shape is ConcavePolygonShape3D:
+			var faces: PackedVector3Array = (shape as ConcavePolygonShape3D).get_faces()
+			var kept := PackedVector3Array()
+			for f in range(0, faces.size() - 2, 3):
+				if _in_old_ramp_box(faces[f]) and _in_old_ramp_box(faces[f + 1]) and _in_old_ramp_box(faces[f + 2]):
+					continue
+				kept.append(faces[f])
+				kept.append(faces[f + 1])
+				kept.append(faces[f + 2])
+			if kept.size() != faces.size():
+				var new_shape := ConcavePolygonShape3D.new()
+				new_shape.set_faces(kept)
+				(n as CollisionShape3D).shape = new_shape
 
 
 static func _basis(yaw_deg: float) -> Basis:
