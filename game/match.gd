@@ -1,0 +1,313 @@
+extends Node3D
+## One offline match on screen: the map, the OfflineSession (simulation +
+## bots), the first-person view, effects and the HUD. No networking.
+
+const MENU_SCENE := "res://ui/main_menu.tscn"
+
+var cfg: Dictionary
+var session: OfflineSession
+var input := InputAdapter.new()
+var view := FirstPersonView.new()
+var effects := Effects.new()
+var audio: MatchAudio
+var hud: Hud
+var touch: TouchControls
+
+var _map: Node3D
+var _visuals: Dictionary = {}  ## net id -> SoldierVisual
+var _prev: Dictionary = {}  ## net id -> PlayerSimState at the previous tick
+var _time: float = 0.0
+var _go_until: float = 0.0
+var _started: bool = false
+var _paused: bool = false
+var _finished: bool = false
+var _touch_mode: bool = false
+var _last_reload: int = 0
+var _step_dist: float = 0.0
+var _bot_step: Dictionary = {}
+
+
+func _ready() -> void:
+	cfg = Game.take_match()
+	_touch_mode = OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+	_map = Maps.make_gameplay(str(cfg.get("map", Maps.DEFAULT)))
+	_map.name = "Map"
+	add_child(_map)
+
+	add_child(input)
+	input.touch_mode = _touch_mode
+	add_child(effects)
+	audio = MatchAudio.new()
+	audio.name = "Audio"
+	add_child(audio)
+	add_child(view)
+
+	hud = Hud.new()
+	add_child(hud)
+	hud.bind_input(input)
+	hud.set_touch_mode(_touch_mode)
+	hud.pause_pressed.connect(func() -> void: _set_paused(true))
+	hud.resume_pressed.connect(func() -> void: _set_paused(false))
+	hud.again_pressed.connect(_on_again)
+	hud.menu_pressed.connect(_on_menu)
+
+	var touch_layer := CanvasLayer.new()
+	touch_layer.layer = 1
+	add_child(touch_layer)
+	touch = TouchControls.new()
+	touch.input = input
+	touch.visible = _touch_mode
+	touch_layer.add_child(touch)
+
+	session = OfflineSession.new()
+	session.name = "Session"
+	add_child(session)
+	session.phase_changed.connect(_on_phase)
+	session.match_ended.connect(_on_match_ended)
+	await session.start(_map, cfg)
+	input.look_yaw = session.local_player().state.yaw
+	if not _touch_mode:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_started = true
+
+
+func _exit_tree() -> void:
+	get_tree().paused = false
+
+
+# --- Simulation input ---
+
+func _physics_process(_delta: float) -> void:
+	if not _started or _paused or _finished:
+		return
+	_prev.clear()
+	for id in session.world.players:
+		_prev[id] = session.world.get_player(id).state.copy()
+	session.local_command = input.build_command(session.world.tick)
+
+
+# --- Rendering ---
+
+func _process(delta: float) -> void:
+	if not _started or _finished:
+		return
+	_time += delta
+	for e in session.drain_events():
+		_handle_event(e)
+	_render(delta)
+	_update_hud()
+
+
+func _render(delta: float) -> void:
+	var world := session.world
+	var alpha := Engine.get_physics_interpolation_fraction()
+	var me := session.local_player()
+	var s := me.state
+	var prev: PlayerSimState = _prev.get(me.net_id)
+	var from: PlayerSimState = prev if prev != null and prev.discontinuity_gen == s.discontinuity_gen else s
+	if s.alive:
+		input.confirm_slot(s.weapon_slot)
+	else:
+		input.set_touch_bit(PlayerCommand.Held.FIRE, false)
+	# Scope / aim down sights.
+	var scoped := input.aim_held() and WeaponSim.can_scope(s)
+	view.set_scoped(s.weapon() if scoped else null, scoped)
+	hud.set_scope(view.scope_overlay_visible())
+	var zoom := 1.0
+	if scoped and s.weapon() != null:
+		zoom = maxf(lerpf(1.0, s.weapon().scope_zoom, view.scope_amount), 1.0)
+	input.look_scale = 1.0 / zoom
+	var kick := from.recoil.lerp(s.recoil, alpha)
+	view.update_view(from.position.lerp(s.position, alpha), me.config.eye_for(s.stance),
+			input.look_yaw + kick.x, input.look_pitch + kick.y, s, me.current_weapon(), delta)
+	# Every other fighter.
+	var seen := {}
+	for id in world.players:
+		if id == me.net_id:
+			continue
+		var p: SimPlayer = world.players[id]
+		seen[id] = true
+		if not _visuals.has(id):
+			var v := SoldierVisual.new()
+			add_child(v)
+			v.setup(p.display_name, GameMode.team_color(p.team))
+			_visuals[id] = v
+		_visuals[id].update_from(_prev.get(id), p.state, alpha)
+	for id in _visuals.keys():
+		if not seen.has(id):
+			_visuals[id].queue_free()
+			_visuals.erase(id)
+	_footsteps(delta, me, seen)
+
+
+## Local and nearby fighters' footsteps, and the local reload click.
+func _footsteps(delta: float, me: SimPlayer, seen: Dictionary) -> void:
+	var s := me.state
+	if s.alive and s.is_on_floor():
+		var hsp := Vector2(s.velocity.x, s.velocity.z).length()
+		if hsp > 1.2:
+			_step_dist += hsp * delta
+			var stride := 2.7 if s.sprinting else 2.1
+			if _step_dist >= stride:
+				_step_dist = 0.0
+				audio.step(true, s.position, s.sprinting)
+		else:
+			_step_dist = 0.0
+	else:
+		_step_dist = 0.0
+	if s.alive and s.weapon_slot >= 0 and s.weapon_slot < s.reload.size():
+		var rl: int = s.reload[s.weapon_slot]
+		if rl > 0 and _last_reload == 0:
+			audio.reload(true, s.position)
+		_last_reload = rl
+	for id in seen:
+		if not _bot_step.has(id):
+			_bot_step[id] = 0.0
+		var p: SimPlayer = session.world.players[id]
+		var st := p.state
+		if st.alive and st.is_on_floor():
+			var v := Vector2(st.velocity.x, st.velocity.z).length()
+			if v > 1.2:
+				_bot_step[id] += v * delta
+				if _bot_step[id] >= 2.2:
+					_bot_step[id] = 0.0
+					audio.step(false, st.position, st.sprinting)
+			else:
+				_bot_step[id] = 0.0
+		else:
+			_bot_step[id] = 0.0
+
+
+func _update_hud() -> void:
+	var world := session.world
+	var me := session.local_player()
+	var s := me.state
+	var phase := session.phase
+	var now := world.tick
+	var left := maxi(session.phase_ends_tick - now, 0) / Sim.TICK_RATE
+	hud.set_top(phase, left, world.team_scores[0], world.team_scores[1], session.time_limit_ticks / Sim.TICK_RATE)
+	hud.refresh_local(s, me.current_weapon(), s.weapon_slot)
+	match phase:
+		MatchPhase.COUNTDOWN:
+			hud.set_banner(Game.t("GET_READY"), Color(0.96, 0.95, 0.9))
+			hud.set_sub(str(ceili(maxf(session.phase_ends_tick - now, 0) / float(Sim.TICK_RATE))))
+		MatchPhase.PLAYING:
+			if not s.alive:
+				hud.set_banner(Game.t("YOU_DIED"), Color(1.0, 0.45, 0.4))
+				var wait := ceili(maxf(s.respawn_tick - now, 0) / float(Sim.TICK_RATE))
+				hud.set_sub(Game.t("RESPAWN_IN") % wait if wait > 0 else "")
+			elif _time < _go_until:
+				hud.set_banner(Game.t("GO"), Color(1.0, 0.86, 0.4))
+				hud.set_sub("")
+			else:
+				hud.set_banner("")
+				hud.set_sub("")
+		_:
+			hud.set_banner("")
+			hud.set_sub("")
+	# Scoreboard while Tab is held (desktop).
+	var want_board := Input.is_action_pressed("scoreboard") and phase == MatchPhase.PLAYING
+	hud.set_board(session.roster(), OfflineSession.LOCAL_ID, want_board)
+
+
+func _handle_event(e: Dictionary) -> void:
+	var local_id := OfflineSession.LOCAL_ID
+	match e.type:
+		"fire":
+			var shooter: int = e.shooter
+			var wid: StringName = e.weapon
+			var origin: Vector3 = e.origin
+			if shooter == local_id:
+				var w := Weapons.by_id(wid)
+				var strength := 1.0
+				if w != null:
+					strength = clampf(0.45 + w.recoil_kick_degrees * 0.14, 0.35, 1.7)
+				view.on_fire(wid, strength)
+				origin = view.muzzle_position()
+			audio.shot(wid, origin, shooter == local_id)
+			if e.has("end"):
+				effects.tracer(origin, e.end)
+				if e.get("hit_world", false):
+					effects.impact(e.end)
+					audio.impact(e.end)
+		"hit":
+			if e.attacker == local_id:
+				hud.hit_marker(e.get("headshot", false), e.get("killed", false))
+				audio.hit_confirm(e.get("headshot", false))
+			if e.target == local_id:
+				hud.damage_flash()
+		"explosion":
+			effects.explosion(e.position)
+			audio.explosion(e.position)
+		"death":
+			var killer: int = e.killer
+			var victim: int = e.victim
+			var suicide: bool = e.get("suicide", false)
+			var killer_name := "" if suicide else _name_of(killer)
+			var weapon := Weapons.by_id(e.weapon) if not suicide else null
+			hud.add_kill(killer_name, session.team_of(killer), weapon, _name_of(victim),
+					session.team_of(victim), e.get("headshot", false), killer == local_id and not suicide,
+					victim == local_id)
+
+
+func _name_of(id: int) -> String:
+	if id == OfflineSession.LOCAL_ID:
+		return Game.t("YOU")
+	var p: SimPlayer = session.world.players.get(id)
+	return p.display_name if p != null else "?"
+
+
+# --- Match flow ---
+
+func _on_phase(phase: int) -> void:
+	if phase == MatchPhase.PLAYING:
+		_go_until = _time + 1.1
+	elif phase == MatchPhase.COUNTDOWN:
+		touch.reset()
+		input.reset_held()
+		_last_reload = 0
+		_step_dist = 0.0
+		_bot_step.clear()
+
+
+func _on_match_ended(results: Dictionary) -> void:
+	_finished = true
+	_paused = false
+	get_tree().paused = false
+	input.enabled = false
+	input.release_mouse()
+	touch.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.show_results(results)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _started or _finished:
+		return
+	if event.is_action_pressed("ui_cancel") and not _touch_mode and not _paused:
+		_set_paused(true)
+		get_viewport().set_input_as_handled()
+
+
+func _set_paused(paused: bool) -> void:
+	if _finished or _paused == paused:
+		return
+	_paused = paused
+	get_tree().paused = paused
+	input.reset_held()
+	input.release_mouse()
+	touch.reset()
+	hud.show_pause(paused)
+	if not _touch_mode:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+
+
+func _on_again() -> void:
+	get_tree().paused = false
+	Game.set_match(cfg)
+	get_tree().reload_current_scene()
+
+
+func _on_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MENU_SCENE)

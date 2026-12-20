@@ -1,0 +1,66 @@
+﻿ID,الخريطة,اسم النموذج,القرار_الأصلي,نوع_المعالجة,المعالجة_المنفذة,الحالة,التفاصيل,العقد_المتأثرة
+OUT-01,Outpost,ثكنة (Barracks),القرار 3,geometry+material,تحسين خامة الجدران + إضافة إطارات وزجاج وأبواب حقيقية للفتحات,منفذ,desert_paint و road_paint أصبحتا PBR؛ 20 نافذة (إطار معدني + عتبة + زجاج داكن) و14 بابًا (إطار + باب خشبي) أضيفت في Details من فتحات الجدران المكتشفة آليًا. هيكل المبنى الأصلي لم يُعد بناؤه.,outpost_Details / outpost_Props-col / outpost_Walls-col
+OUT-02,Outpost,برج مراقبة زاوية (Watchtower),القرار 3,geometry+material,إعادة بناء أبراج المراقبة الأربعة بهندسة تفصيلية,منفذ,4 أبراج جديدة في Details: قوائم فولاذية، دعامات X، كمرات ومنصة خشبية، جدران نصفية من الصفيح، درابزين أنابيب، سلم، سقف مائل ببروز، كشاف. تصادم Walls-col لم يُلمس.,outpost_Details / outpost_Walls-col
+OUT-03,Outpost,برج درج/حراسة معدني (Stair tower),القرار 3,material,تحسين خامات فقط (الهندسة محفوظة),محتفظ به مع سبب تقني,"برج الدرج (9328 مثلثًا) يحتوي أصلًا سلالم ودرابزين وبوابات؛ إعادة بنائه خطر على مسار المشي والتصادم والميزانية. الخامات المشتركة (rust_metal, corrugated_iron, desert_paint) حُسّنت.",outpost_Details / outpost_Props-col
+OUT-04,Outpost,كشك حاوية (Container shed),القرار 1,material,تحسين خامة الكشك (desert_paint PBR),منفذ (خامات),الخامة المسطحة الوحيدة desert_paint استُبدلت بخامة معدنية مطلية بالطلاء الصحراوي مع تآكل وحواف. الهندسة محفوظة.,outpost_Details / outpost_Props-col
+OUT-05,Outpost,سور المحيط الحجري + أكياس الرمل,القرار 1,material,تحسين خامة أكياس الرمل (sandbag PBR),منفذ (خامات),سور المحيط الحجري محفوظ؛ sandbag صارت خامة خيش عسكري (نسيج، درزات، غبار).,outpost_Details / outpost_Walls-col
+OUT-06,Outpost,جدار أكياس رمل (Sandbag wall),القرار 1,material,تحسين خامة أكياس الرمل (sandbag PBR),منفذ (خامات),متاريس أكياس الرمل محفوظة الشكل والموقع والتصادم؛ الخامة صارت خيش عسكري PBR مشتركة مع Camp وDistrict.,outpost_Props-col
+OUT-07,Outpost,صندوق خشبي (Crate),القرار 5,keep,الاحتفاظ بالنموذج,محتفظ به (D5),صناديق خشبية جيدة؛ لم تُلمس.,outpost_Details / outpost_Props-col
+OUT-08,Outpost,برميل معدني (Barrel),القرار 5,keep,الاحتفاظ بالنموذج,محتفظ به (D5),براميل جيدة؛ لم تُلمس.,outpost_Details / outpost_Props-col
+OUT-09,Outpost,حاجز خرساني (Jersey barrier),القرار 3,geometry+material,إعادة بناء الكتل الخرسانية بمقطع حاجز جيرسي,منفذ,18 كتلة/حاجزًا خرسانيًا في Props-col أُعيد بناؤها بمقطع جيرسي مائل مع حلقات رفع، داخل نفس الحدود تمامًا؛ concrete_wall PBR.,outpost_Props-col
+OUT-10,Outpost,دشمة خرسانية (Bunker block),القرار 3,geometry+material,إعادة بناء الدشمة بتفاصيل وظيفية,منفذ,جسم خرساني، 3 فتحات إطلاق رمي بإطارات معدنية، باب مدرع بإطار ومقبض، عتبة، سقف صفيح ببروز وكمرات. داخل نفس الصندوق 3.4×2.68×2.8م.,outpost_Props-col
+OUT-11,Outpost,سارية الهوائي (Antenna mast),القرار 3,geometry,إضافة تفاصيل السارية,منفذ,4 أسلاك تثبيت مع مراسٍ أرضية، طبق UHF، هوائيان قصيران، منارة حمراء؛ السارية الأصلية محفوظة.,outpost_Details
+OUT-12,Outpost,حواجز وسط الساحة (Checkpoint stack),القرار 3,material,تحسين خامات فقط,منفذ (خامات),الحواجز الوسطى محفوظة؛ desert_paint و road_paint حُسّنتا.,outpost_Details / outpost_Props-col
+OUT-13,Outpost,صخور الخلفية (Far rocks),القرار 3,replacement,استبدال الصخور البعيدة الستة عشر,منفذ,16 صخرة في Far أعيد بناؤها كصخور إجرائية (icosphere مقسّم 3 = 320 مثلثًا لكل صخرة) بتشوه ضوضاء وطبقات، داخل نفس الحدود؛ desert_rock PBR.,outpost_Far
+OUT-14,Outpost,أرضية الخريطة (Sand + gravel road),القرار 1,keep,الاحتفاظ بالأرضية,محتفظ به (D5),أرض رملية وطريق حصى مخشّبان؛ لم يُلمسا.,outpost_Ground-col
+OUT-15,Outpost,علامات الطريق (Road paint),القرار 5,material,تحسين خامة road_paint,منفذ (خامات),علامات الطريق صارت طلاء طريق PBR متآكل.,outpost_Details
+OUT-16,Outpost,قطعة معدنية صغيرة (عارضة سارية),القرار 5,keep,الاحتفاظ بالقطعة,محتفظ به (D5),عارضة السارية محفوظة (جزء من تفاصيل السارية).,outpost_Details
+DEP-01,Depot,مستودع كبير (Warehouse),القرار 3,material,تحسين الخامات المسطحة فقط,محتفظ به مع سبب تقني,"المستودع (4680 مثلثًا، 31.4 ألف مثلث في Details) هيكله سليم بأعمدة وميزانين؛ الخامتان المسطحتان الوحيدتان (bumper, paint_yellow) حُسّنتا. فتحات المستودع فتحات عبور عميقة بين عدة مجموعات، وإضافة إطارات لها قد تضيق الممرات؛ لم تُنفذ.",depot_Details / depot_Props-col / depot_Walls-col
+DEP-02,Depot,عوارض/رفوف سقف معدنية (Rack beams),القرار 5,keep,الاحتفاظ بالعوارض,محتفظ به (D5),عوارض السقف جيدة؛ لم تُلمس.,depot_Details
+DEP-03,Depot,حاوية شحن (Shipping container),القرار 1,material+decal,تحسين خامات الحاويات + إضافة ملصقات شحن,منفذ,الهندسة الأصلية محفوظة (10 حاويات × 44 مثلثًا)؛ container_red/blue/green صارت معدنًا مطليًا بصدأ وخدوش واختلاف طلاء؛ 20 ملصق شحن (decal) على الجوانب الطويلة في Details بخامة container_decal.,depot_Details / depot_Props-col
+DEP-04,Depot,برج درج/حراسة معدني (Stair tower),القرار 3,material,تحسين الخامات فقط (الهندسة محفوظة),محتفظ به مع سبب تقني,برجا الدرج (9328 مثلثًا) بهما سلالم خارجية؛ إعادة البناء خطر على المشي والتصادم. الخامات المشتركة حُسّنت.,depot_Details / depot_Props-col
+DEP-05,Depot,خزان أسطواني (Tank),القرار 1,keep,الاحتفاظ بالخزان,محتفظ به (D5),خزانات مخشّبة جيدة؛ لم تُلمس.,depot_Details / depot_Props-col
+DEP-06,Depot,خط أنابيب (Pipe run),القرار 5,keep,الاحتفاظ بالأنابيب,محتفظ به (D5),خطوط الأنابيب جيدة؛ لم تُلمس.,depot_Details
+DEP-07,Depot,برميل معدني (Barrel),القرار 5,keep,الاحتفاظ بالبراميل,محتفظ به (D5),براميل جيدة؛ لم تُلمس.,depot_Details / depot_Props-col
+DEP-08,Depot,صندوق خشبي (Crate),القرار 5,keep,الاحتفاظ بالصناديق,محتفظ به (D5),صناديق جيدة؛ لم تُلمس.,depot_Details / depot_Props-col
+DEP-09,Depot,منصات خشبية (Pallet),القرار 5,material,تحسين خامة المنصات الخشبية pallet,منفذ (خامات),pallet صارت خشبًا PBR بألواح ومسامير؛ الهندسة محفوظة.,depot_Details
+DEP-10,Depot,سور المحيط الخرساني (Perimeter wall),القرار 3,material,تحسين خامة depot_concrete المشتركة,محتفظ به (D5),السور الخرساني مخشّب أصلًا؛ حُسّنت خامته المشتركة دون تغيير الهندسة.,depot_Walls-col
+DEP-11,Depot,هيكل حديدي للمحيط (Iron fence),القرار 5,keep,الاحتفاظ بالهيكل الحديدي,محتفظ به (D5),لم يُلمس.,depot_Walls-col
+DEP-12,Depot,مصدات وكتل خرسانية (Bumpers & blocks),القرار 1,material,تحسين الخامات المشتركة,محتفظ به (D5),المصدات مخشّبة (bumper)؛ حُسّنت خامتها دون تغيير الهندسة.,depot_Details / depot_Props-col
+DEP-13,Depot,بوابتان بحاجز أصفر (Gate barriers),القرار 1,material,تحسين خامة paint_yellow,منفذ (خامات),البوابتان الأصفران حُسّنت خامتهما (طلاء أصفر متآكل)؛ الهندسة محفوظة.,depot_Props-col
+DEP-14,Depot,علامات أرضية صفراء (Floor markings),القرار 5,material,تحسين خامة paint_yellow,منفذ (خامات),العلامات الأرضية صارت طلاء أصفر متآكل.,depot_Details
+DEP-15,Depot,أرضية الخريطة (Asphalt + warehouse floor),القرار 5,keep,الاحتفاظ بالأرضية,محتفظ به (D5),أسفلت وأرضية مستودع مخشّبان؛ لم يُلمسا.,depot_Ground-col
+DEP-16,Depot,أعمدة وبوابات وقطع معدنية متبقية (Gate posts & misc),القرار 5,keep,الاحتفاظ بالأعمدة والبوابات,محتفظ به (D5),لم تُلمس.,depot_Details / depot_Props-col
+DIS-01,District,مباني الحي — الجدران (8 مبانٍ),القرار 3,material,تحسين الخامات فقط (المباني محفوظة),محتفظ به مع سبب تقني,المباني الثمانية (جدران city_brick/city_plaster/city_concrete/city_white) مخشّبة أصلًا؛ خاماتها المشتركة حُسّنت. الفتحات أصلًا ذات إطارات وزجاج؛ لم تُغيَّر الهندسة.,district_Details / district_Walls-col
+DIS-02,District,ألواح وأعمدة وسقوف خرسانية,القرار 3,material,تحسين الخامات المشتركة,منفذ (خامات),city_steel و city_concrete حُسّنتا؛ الهندسة محفوظة.,district_Props-col / district_Walls-col
+DIS-03,District,نوافذ المدينة (إطارات + زجاج),القرار 1,material,تحسين إطارات وزجاج النوافذ (PBR),منفذ (خامات),city_frames معدن داكن بمسامير وتآكل؛ city_glass زجاج داكن واقعي (Roughness منخفض، بلا شفافية) — بنفس عدد الأسطح فتجنبنا زيادة Draw Calls.,district_Details / district_Props-col
+DIS-04,District,سيارات — الهيكل (10 سيارات، 5 ألوان),القرار 3,material,تحسين خامات السيارات (5 طلاءات) — إعادة البناء رُفضت,منفذ (خامات) + بديل مرفوض,أُعيد بناء نموذج سيارة أولي (156 مثلثًا) ثم رُفض في المراجعة البصرية لأن ألواح الزجاج بدت أسوأ من الأصل؛ أُعيدت الهندسة الأصلية وخُصّبت الخامات: car_white/grey/red/blue/sand (طلاء معدني نظيف)، tire، tire_rim.,district_Props-col
+DIS-05,District,عجلات (إطارات + أطواق),القرار 1,material,تحسين خامة tire و tire_rim,منفذ (خامات),الإطارات مطاط بحبيبات وطين خفيف؛ الأطواق معدن PBR.,district_Details
+DIS-06,District,مصابيح أمامية وخلفية,القرار 5,keep,الاحتفاظ بالمصابيح,محتفظ به (D5),لم تُلمس.,district_Details
+DIS-07,District,أشجار الساحة (5 أشجار),القرار 4,replacement,استبدال الأشجار الخمس بأشجار حضرية واقعية,منفذ,5 أشجار: جذع وفروع إجرائية + 74 بطاقة أوراق لكل شجرة بخامة urban_foliage (Alpha MASK) و urban_bark، ضمن حدود الكتلة الأصلية للأوراق؛ في Details بلا تصادم.,district_Details
+DIS-08,District,مظلات المحلات (Awnings),القرار 1,material,تحسين خامات المظلات (3 خامات قماش),منفذ (خامات),awning_red/sand/teal صارت قماش مظلات مخطط بأوساخ وحواف؛ الهندسة محفوظة.,district_Details / district_Props-col
+DIS-09,District,واجهات محلات معدنية (Roller shutters & steel),القرار 1,material,تحسين خامة city_steel,منفذ (خامات),واجهات المحلات المعدنية صارت صلبًا مطليًا PBR.,district_Details
+DIS-10,District,أعمدة إنارة + رؤوس مضيئة (Street lamps),القرار 1,material,تحسين city_steel و lamp_glow,منفذ (خامات),رؤوس المصابيح بخامة انبعاثية (Emissive) مناسبة لـ Godot دون إضاءة إضافية.,district_Details
+DIS-11,District,صناديق قمامة (Bins),القرار 5,keep,الاحتفاظ بالصناديق,محتفظ به (D5),لم تُلمس.,district_Props-col
+DIS-12,District,جدار أكياس رمل (Sandbag barrier),القرار 1,material,تحسين خامة sandbag,منفذ (خامات),جدار أكياس الرمل (30 كيسًا) بنفس الهندسة والتصادم بخامة الخيش الجديدة.,district_Props-col
+DIS-13,District,حوض شجرة + تربة (Planter),القرار 5,material,تحسين خامة soil,منفذ (خامات),الحوض محفوظ؛ soil صارت تربة PBR.,district_Details
+DIS-14,District,أرصفة وحدود (Curbs),القرار 5,material,تحسين خامة curb,منفذ (خامات),الأرصفة محفوظة؛ curb صارت خرسانة حواف PBR.,district_Details
+DIS-15,District,"ملعب الطريق والأرصفة (Road, sidewalk, lines)",القرار 5,material,تحسين road_line و curb,منفذ (خامات),علامات الطريق صارت طلاء طريق؛ الهندسة محفوظة.,district_Details / district_Ground-col
+DIS-16,District,براميل معدنية (Barrels),القرار 1,material,تحسين خامة city_steel,منفذ (خامات),البراميل محفوظة؛ الخامة حُسّنت.,district_Props-col
+CAM-01,Camp,كوخ خشبي (Hut),القرار 3,material,تحسين الخامات فقط (الأكواخ محفوظة),محتفظ به مع سبب تقني,الأكواخ الثلاثة خشب/صفيح مخشّب؛ camp_steel حُسّنت. إعادة بناء الأكواخ تمس Walls-col والتصادم الداخلي دون مكسب يستحق المخاطرة.,camp_Props-col / camp_Walls-col
+CAM-02,Camp,برج مراقبة خشبي (Watchtower),القرار 3,material,تحسين الخامات فقط,محتفظ به مع سبب تقني,برج المراقبة الخشبي داخل Walls-col؛ حُسّنت خامته المشتركة دون تغيير الهندسة.,camp_Walls-col
+CAM-03,Camp,خيمة عسكرية (Tent),القرار 2,replacement,استبدال الخيام العسكرية الأربع,منفذ,4 خيام جديدة بشكل خيمة حرفية: إطار قوائم، حبال وأوتاد، قماش tent_canvas (PBR) و tent_canvas_dark للخيمتين الداكنتين، مع مجسم تصادم بسيط بديل في Props-col بنفس البصمة. الألواح الداكنة الثمانية الوسطى حُسّنت خامتها فقط.,camp_Details / camp_Props-col
+CAM-04,Camp,منصتان صخريتان + منحدرات (Plateaus),القرار 3,keep,الاحتفاظ بالمنصات الصخرية,محتفظ به (D5),لم تُلمس.,camp_Details / camp_Walls-col
+CAM-05,Camp,صخور متفرقة (Boulders),القرار 3,replacement,استبدال الصخور المتفرقة (10 في Props-col),منفذ,10 صخور إجرائية (icosphere مقسّم 3) داخل نفس الحدود في Props-col (نفس التصادم)؛ camp_cliff PBR.,camp_Props-col
+CAM-06,Camp,سور صخري محيطي (Cliff ring wall),القرار 3,material,تحسين الخامات المشتركة,محتفظ به (D5),السور الصخري المحيطي محفوظ؛ خاماته المشتركة حُسّنت.,camp_Walls-col
+CAM-07,Camp,جبال بعيدة (Far cliffs),القرار 3,replacement,استبدال الجبال البعيدة الأربعة عشر,منفذ,14 كتلة جبلية في Far أُعيد بناؤها كصخور إجرائية منخفضة (320–640 مثلثًا) بنفس الأبعاد والارتفاعات.,camp_Details / camp_Far
+CAM-08,Camp,أشجار صنوبر (Pines),القرار 4,replacement,استبدال أشجار الصنوبر الأربعة عشر,منفذ,14 صنوبرة إجرائية: جذع مخروطي + 48 بطاقة أوراق إبرية بخامة pine_foliage (Alpha MASK) و pine_bark؛ دون تصادم للأوراق (في Details).,camp_Details
+CAM-09,Camp,أكياس رمل (Sandbag walls),القرار 1,material,تحسين خامة sandbag,منفذ (خامات),متاريس المعسكر (178 كيسًا) بنفس الهندسة والتصادم بخامة الخيش الجديدة.,camp_Props-col
+CAM-10,Camp,مهبط طائرات (Helipad),القرار 1,material,تحسين خامتي المهبط,منفذ (خامات),helipad_paint و helipad_ring صارت طلاء مهبط متآكل بعلامات H وحلقة.,camp_Details
+CAM-11,Camp,بقع ثلج وطين (Snow & mud patches),القرار 1,keep,الاحتفاظ ببقع الثلج والطين,محتفظ به (D5),مخشّبة أصلًا؛ لم تُلمس.,camp_Details
+CAM-12,Camp,صناديق خشبية (Crates),القرار 5,keep,الاحتفاظ بالصناديق,محتفظ به (D5),لم تُلمس.,camp_Props-col
+CAM-13,Camp,حواجز وقوائم معدنية (Steel barricades),القرار 1,material,تحسين خامة camp_steel,منفذ (خامات),الحواجز والقوائم المعدنية بنفس الهندسة والتصادم؛ الخامة صارت صلبًا مطليًا PBR.,camp_Details / camp_Props-col
+CAM-14,Camp,أرضية الخريطة (Ground),القرار 1,keep,الاحتفاظ بالأرضية,محتفظ به (D5),لم تُلمس.,camp_Ground-col
+CAM-15,Camp,جدران/منحدرات صخرية داخلية (Inner cliffs),القرار 3,replacement,استبدال الجدران/المنحدرات الصخرية الداخلية الثلاثين,منفذ,30 كتلة صخرية في Details (نفس المواقع والأبعاد) كصخور إجرائية مضلعة.,camp_Details
+CAM-16,Camp,أوتاد/قوائم خشبية صغيرة (Stakes),القرار 3,keep,الاحتفاظ بالأوتاد الخشبية,محتفظ به (D5),60 وتدًا؛ لم تُلمس.,camp_Details
+CAM-17,Camp,قطع صغيرة متبقية (قاعدة مهبط/أعمدة/ألواح),القرار 5,keep,الاحتفاظ بالقطع المتبقية,محتفظ به (D5),لم تُلمس.,camp_Details / camp_Props-col / camp_Walls-col

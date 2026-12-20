@@ -1,0 +1,34 @@
+HOTZONE - تراخيص الأصول (محدث: Depot v5)
+
+ambientCG (https://ambientcg.com) : جميع الأصول المستخدمة تحت CC0 1.0 Universal (مجاني للاستخدام التجاري، بلا شرط إسناد).
+Poly Haven (https://polyhaven.com) : جميع الأصول المستخدمة تحت CC0 1.0 Universal.
+أصول المشروع الأخرى (الخرائط، الأسلحة، الشخصيات، البوتات، الواجهة) من إنتاج المشروع أو بترخيص OFL/CC0 كما في Reports/ASSETS.csv.txt.
+
+أصول جديدة في District v4 (كلها بترخيص CC Attribution 4.0 - CC-BY 4.0، ويجب إبقاء الإسناد عند النشر):
+1) Crashed Abandoned Car - Game Ready
+   المؤلف: Rashad Ibrahimli
+   المصدر: https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011
+   الملفات: assets/maps/district_v4/car_lod0.glb و car_lod1.glb و car_lod2.glb
+   التعديلات: تحويل المحور إلى Y-up، مقياس موحد إلى طول 4.12 م، خامات 2048/1024/512 بدل 4096، LOD1/LOD2 بتقليل المثلثات (42% و14%). لم يتغير شكل النموذج.
+2) Soviet Panel Brutal Building (Baked)
+   المؤلف: Blenderust
+   المصدر: https://sketchfab.com/3d-models/soviet-panel-brutal-building-baked-deb2133873534b8ebec4c97e5c7f6c3b
+   الملفات: assets/maps/district_v4/ussr_panel_section.glb
+   التعديلات: تحويل المحور إلى Y-up، قصّ قسم طرفي واحد (3 طوابق علوية + السقف) بمقياس موحد 1.02 للمباني الكبيرة و0.82 للصغيرة، خامات 2048 بدل 4096، إغلاق أوجه القص بصور الواجهات الجانبية والسقف من أطلس النموذج نفسه + قاعدة خرسانية. لم تتغير نسب النموذج.
+الترخيص الكامل: https://creativecommons.org/licenses/by/4.0/
+
+
+أصول جديدة في Depot v5 (كلها CC0 1.0 Universal — مجانية للاستخدام التجاري، ولا تشترط إسنادًا):
+1) Abandoned Warehouse Interior (LOD0 / LOD1 / LOD2)
+   المؤلف: Tevy (tevy.dev)
+   المصدر: https://tevy.dev/models/abandoned-warehouse/v2/
+   الملفات: assets/maps/depot_v5/warehouse_lod0.glb و warehouse_lod1.glb و warehouse_lod2.glb
+   التعديلات: فك ضغط meshopt/KTX2 (Godot لا يدعمهما)، إعادة بناء GLB في Blender مع خامات PNG/JPG مدمجة، مقياس موحد 0.8046 (16.49×24.30×7.73 م)، شبكة تصادم من LOD1.
+2) Shipping Container (20 قدم)
+   المؤلف: Grab3D (grab3d.com)
+   المصدر: https://grab3d.com/dl/shipping-container-proz/shipping-container-proz.glb
+   الملفات: assets/maps/depot_v5/container_lod0.glb و container_lod1.glb و container_lod2.glb + assets/maps/depot_v5/tex/*
+   التعديلات: مقياس موحد 0.93 (5.70×2.27×2.41 م)، خامات 1024/512/256 لكل LOD، 5 نسخ لونية للـ albedo (أحمر، أخضر، رملي، رمادي، صدئ) مع الحفاظ على الصدأ.
+   ملاحظة: هذا النموذج بديل عن Cargo Containers Collection (CGTrader) لأن صفحتها تمنع التحميل الآلي ولا توجد نسخة مجانية أخرى منها.
+3) خريطة Depot: أُزيلت المستودعات القديمة والحاويات القديمة (بأجسامها وإطاراتها المعدنية وتصادماتها) وأُضيفت عقدة تصادم depot_v5-col. لم تُلمس الخرائط الأخرى ولا أنظمة اللعب.
+التفاصيل الكاملة والأرقام في Reports/DEPOT_V5_REPORT_AR.md.

@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"marksman"
+display_name = "Marksman Rifle"
+fire_mode = 2
+is_power_weapon = false
+ticks_between_shots = 30
+burst_count = 3
+burst_spacing_ticks = 4
+reload_ticks = 150
+raise_ticks = 26
+damage = 27.0
+headshot_multiplier = 2.2
+precision = false
+full_damage_range = 45.0
+min_damage_range = 90.0
+min_damage_fraction = 0.65
+max_range = 250.0
+spread_degrees = 0.35
+pellets = 1
+scope_zoom = 2.2
+scope_spread = 0.2
+scope_move_speed = 0.55
+scope_overlay = false
+recoil_kick_degrees = 0.7
+recoil_side_degrees = 0.15
+recoil_max_degrees = 5.0
+recoil_recovery_delay_ticks = 10
+recoil_recovery_degrees_per_second = 14.0
+recoil_scoped = 0.65
+mag_size = 24
+reserve = 144
+infinite_reserve = true
+reload_per_round = false

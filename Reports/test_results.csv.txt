@@ -1,0 +1,12 @@
+﻿الاختبار,الأمر/الطريقة,النتيجة,ملاحظات
+استيراد موارد Godot (--import),tools/godot/godot --headless --path HOTZONE_WORK/Godot_Project --import,نجح (rc=0),4 ملفات GLB أُعيد استيرادها بدون أخطاء أصول؛ التحذيرات الوحيدة fontconfig من بيئة لينكس بدون خطوط نظام (غير متعلقة بالمشروع).
+فحص الأصول inspect_assets.gd,godot --headless -s res://tests/inspect_assets.gd,نجح (rc=0),outpost.glb و soldier.glb و rifle.glb تحميل سليم، لا أخطاء.
+فحص بنية المجموعات inspect_hotzone_maps.gd (اختبار جديد مضاف),-s res://tests/inspect_hotzone_maps.gd,PASS,الخرائط الأربع: Details/Far/Ground/Props/Walls + StaticBody3D لكل مجموعة تصادم + spawn_blue_0..4 و spawn_red_0..4 موجودة. (depot و district لا يحتويان Far في الأصل).
+مشهد اللعب + اللمس headless_scene.gd --touch,-s res://tests/headless_scene.gd -- --touch,PASS (SCENE_CHECK PASS),MATCH_STARTED=true phase=1 touch_mode=true touch_visible=true bots=3، محاكاة حركة/تصويب/إطلاق ناجحة.
+مباراة Outpost headless_match.gd,-s res://tests/headless_match.gd -- map=outpost,PASS (rc=0),spawn_points=10، nav_build_ms=1041، 1380 ticks، kills=2، hits=16، HEADLESS_CHECK PASS.
+مباراة Depot - المحاولة 1,-s res://tests/headless_match.gd -- map=depot,FAIL (rc=1),المباراة اكتملت (1380 ticks، hits=12) لكن شرط الاختبار يتطلب kills>0 وكانت kills=0 في تلك الجولة العشوائية (سلوك بوتات عشوائي، ليس بسبب الأصول).
+مباراة Depot - المحاولة 2,-s res://tests/headless_match.gd -- map=depot,PASS (rc=0),spawn_points=10، nav_build_ms=779، kills=4، hits=21، HEADLESS_CHECK PASS.
+مباراة District headless_match.gd,-s res://tests/headless_match.gd -- map=district,PASS (rc=0),spawn_points=10، nav_build_ms=874، kills=1، hits=9، HEADLESS_CHECK PASS.
+مباراة Camp headless_match.gd,-s res://tests/headless_match.gd -- map=camp,PASS (rc=0),spawn_points=10، nav_build_ms=897، kills=3، hits=20، HEADLESS_CHECK PASS.
+اختبار أداء على جهاز Android حقيقي,-,لم يُنفذ,لا يتوفر جهاز Android أو محاكي GPU في بيئة العمل. البديل: قياسات المثلثات والمواد والحجم وميزانية Godot (النقاط أدناه) ومراجعة بصرية بلقطات Blender Cycles.
+قياس FPS داخل Godot الرسومي,-,لم يُنفذ,لا شاشة/GPU في بيئة الأوامر؛ لم يُشغَّل المشهد الرسومي. يُنصح بقياس FPS على هاتف متوسط عند فتح المشروع.

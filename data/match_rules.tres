@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModeConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/mode_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+respawn_ticks = 300
+countdown_ticks = 180
+post_match_ticks = 1800
+ffa_respawn_ticks = 300
+flag_return_ticks = 1800
+capture_points = 5
+return_points = 1

@@ -1,0 +1,19 @@
+﻿الخريطة,العقدة,مثلثات قبل,مثلثات بعد
+outpost,outpost_Details,23448,27168
+outpost,outpost_Far,1280,5120
+outpost,outpost_Ground-col,24,24
+outpost,outpost_Props-col,8644,9068
+outpost,outpost_Walls-col,6336,6336
+depot,depot_Details,31400,31440
+depot,depot_Ground-col,24,24
+depot,depot_Props-col,3176,3176
+depot,depot_Walls-col,768,768
+district,district_Details,39000,39560
+district,district_Ground-col,60,60
+district,district_Props-col,4300,4300
+district,district_Walls-col,3696,3696
+camp,camp_Details,15096,23764
+camp,camp_Far,1120,4480
+camp,camp_Ground-col,12,12
+camp,camp_Props-col,10124,12524
+camp,camp_Walls-col,1008,1008
