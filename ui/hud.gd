@@ -644,4 +644,4 @@ func _process(delta: float) -> void:
 			(row.label as Label).queue_free()
 			_kill_rows.remove_at(i)
 		elif left < 800:
-			((row.label as Label)).modulate.a = left / 800.0
+			(row.label as Label).modulate.a = left / 800.0
