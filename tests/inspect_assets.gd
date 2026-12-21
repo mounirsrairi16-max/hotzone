@@ -3,7 +3,7 @@ extends SceneTree
 ## spawn markers, animations, materials). Dev tool, not part of the game.
 
 func _initialize() -> void:
-	for path in ["res://assets/maps/outpost.glb", "res://assets/models/soldier.glb", "res://assets/models/weapons/rifle.glb"]:
+	for path in ["res://assets/maps/outpost.glb", "res://assets/models/soldier.glb", "res://assets/models/weapons/ak47.glb"]:
 		var ps: PackedScene = load(path)
 		if ps == null:
 			print("FAILED load ", path)

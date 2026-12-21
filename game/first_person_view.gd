@@ -163,11 +163,13 @@ const DARK := Color(0.07, 0.07, 0.08)
 const WOOD := Color(0.28, 0.2, 0.13)
 
 
-## Real Blender-built weapon GLB (assets/models/weapons/<id>.glb). Its
-## "Muzzle" node gives the muzzle position; the box placeholder is the fallback.
+## Real weapon GLB (assets/models/weapons/<id>.glb; the knife file is
+## knife.glb for the "melee" id). Its "Muzzle" node gives the muzzle
+## position; the box placeholder is the fallback.
 func _build_model(id: StringName) -> Node3D:
 	var root := Node3D.new()
-	var path := "res://assets/models/weapons/%s.glb" % String(id)
+	var file := "knife" if id == &"melee" else String(id)
+	var path := "res://assets/models/weapons/%s.glb" % file
 	if ResourceLoader.exists(path):
 		var ps: PackedScene = load(path)
 		if ps != null:
@@ -186,16 +188,11 @@ func _build_placeholder(id: StringName) -> Node3D:
 	var root := Node3D.new()
 	var length := 0.55
 	match id:
-		&"pistol":
+		&"m1911":
 			_box(root, Vector3(0.035, 0.05, 0.21), Vector3(0, 0.03, -0.06), METAL)
 			_box(root, Vector3(0.032, 0.11, 0.045), Vector3(0, -0.045, 0.02), DARK)
 			length = 0.17
-		&"launcher":
-			_cyl(root, 0.045, 0.95, Vector3(0, 0.02, -0.18), Color(0.24, 0.27, 0.18))
-			_box(root, Vector3(0.05, 0.12, 0.06), Vector3(0, -0.06, 0.05), DARK)
-			_cyl(root, 0.07, 0.16, Vector3(0, 0.02, -0.62), Color(0.3, 0.32, 0.22))
-			length = 0.82
-		&"sniper":
+		&"m700":
 			_box(root, Vector3(0.045, 0.07, 0.95), Vector3(0, 0.02, -0.22), Color(0.16, 0.19, 0.15))
 			_box(root, Vector3(0.04, 0.1, 0.26), Vector3(0, -0.01, 0.22), Color(0.16, 0.19, 0.15))
 			_cyl(root, 0.022, 0.34, Vector3(0, 0.095, -0.16), DARK)
@@ -206,18 +203,18 @@ func _build_placeholder(id: StringName) -> Node3D:
 			_box(root, Vector3(0.045, 0.045, 0.24), Vector3(0, -0.012, -0.34), WOOD)
 			_box(root, Vector3(0.045, 0.09, 0.24), Vector3(0, -0.025, 0.22), WOOD)
 			length = 0.60
-		&"smg":
+		&"mp5":
 			_box(root, Vector3(0.045, 0.085, 0.36), Vector3(0, 0.02, -0.1), METAL)
 			_box(root, Vector3(0.03, 0.15, 0.04), Vector3(0, -0.085, -0.1), DARK)
 			_box(root, Vector3(0.03, 0.06, 0.16), Vector3(0, -0.03, 0.1), DARK)
 			length = 0.36
-		&"marksman":
+		&"m14":
 			_box(root, Vector3(0.045, 0.075, 0.74), Vector3(0, 0.02, -0.18), Color(0.18, 0.17, 0.14))
 			_cyl(root, 0.02, 0.28, Vector3(0, 0.09, -0.14), DARK)
 			_box(root, Vector3(0.032, 0.13, 0.045), Vector3(0, -0.07, -0.06), DARK)
 			_box(root, Vector3(0.04, 0.09, 0.22), Vector3(0, 0.0, 0.22), Color(0.18, 0.17, 0.14))
 			length = 0.68
-		&"lmg":
+		&"suomi":
 			_box(root, Vector3(0.06, 0.09, 0.62), Vector3(0, 0.02, -0.14), Color(0.14, 0.14, 0.13))
 			_cyl(root, 0.02, 0.36, Vector3(0, 0.03, -0.6), DARK)
 			_box(root, Vector3(0.07, 0.13, 0.12), Vector3(0, -0.1, -0.08), Color(0.2, 0.22, 0.16))

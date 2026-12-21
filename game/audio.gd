@@ -9,14 +9,14 @@ const SFX := "res://assets/audio/sfx/"
 const MUSIC_MATCH := "res://assets/audio/music/match_theme.ogg"
 ## weapon id -> [sample, volume dB, pitch]
 const SHOTS := {
-	&"rifle": ["shot_rifle.wav", -4.0, 0.95],
-	&"smg": ["shot_pistol.wav", -7.0, 0.82],
+	&"ak47": ["shot_rifle.wav", -4.0, 0.95],
+	&"mp5": ["shot_pistol.wav", -7.0, 0.82],
 	&"shotgun": ["shot_heavy.wav", -2.0, 1.12],
-	&"marksman": ["shot_marksman.wav", -3.0, 0.92],
-	&"sniper": ["shot_marksman.wav", -1.0, 0.68],
-	&"lmg": ["shot_rifle.wav", -4.0, 0.80],
-	&"pistol": ["shot_pistol.wav", -8.0, 1.05],
-	&"launcher": ["shot_heavy.wav", -1.0, 0.58],
+	&"m14": ["shot_marksman.wav", -3.0, 0.92],
+	&"m700": ["shot_marksman.wav", -1.0, 0.68],
+	&"suomi": ["shot_rifle.wav", -5.0, 0.88],
+	&"m1911": ["shot_pistol.wav", -8.0, 1.05],
+	&"lever": ["shot_heavy.wav", -2.0, 0.72],
 	&"melee": ["reload_1.ogg", -10.0, 1.7],
 }
 const STEPS: Array[String] = ["step_1.ogg", "step_2.ogg", "step_3.ogg", "step_4.ogg"]

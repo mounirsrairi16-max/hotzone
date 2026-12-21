@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"m1911"
+display_name = "1911"
+fire_mode = 1
+is_power_weapon = false
+ticks_between_shots = 10
+burst_count = 1
+burst_spacing_ticks = 0
+reload_ticks = 90
+raise_ticks = 18
+damage = 28.0
+headshot_multiplier = 2.0
+precision = false
+full_damage_range = 15.0
+min_damage_range = 35.0
+min_damage_fraction = 0.5
+max_range = 80.0
+spread_degrees = 0.7
+pellets = 1
+scope_zoom = 1.15
+scope_spread = 0.6
+scope_move_speed = 0.9
+scope_overlay = false
+recoil_kick_degrees = 1.5
+recoil_side_degrees = 0.35
+recoil_max_degrees = 5.0
+recoil_recovery_delay_ticks = 10
+recoil_recovery_degrees_per_second = 18.0
+recoil_scoped = 0.8
+mag_size = 15
+reserve = 60
+infinite_reserve = true
+reload_per_round = false

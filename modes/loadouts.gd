@@ -5,25 +5,25 @@ extends RefCounted
 ## can switch between them at any time.
 ## Every bot plays with one weapon only: a single primary of its own.
 
-const RIFLE := preload("res://data/weapons/rifle.tres")
-const SMG := preload("res://data/weapons/smg.tres")
+const AK47 := preload("res://data/weapons/ak47.tres")
+const MP5 := preload("res://data/weapons/mp5.tres")
 const SHOTGUN := preload("res://data/weapons/shotgun.tres")
-const MARKSMAN := preload("res://data/weapons/marksman.tres")
-const SNIPER := preload("res://data/weapons/sniper.tres")
-const LMG := preload("res://data/weapons/lmg.tres")
-const LAUNCHER := preload("res://data/weapons/launcher.tres")
-const PISTOL := preload("res://data/weapons/pistol.tres")
+const M14 := preload("res://data/weapons/m14.tres")
+const M700 := preload("res://data/weapons/m700.tres")
+const SUOMI := preload("res://data/weapons/suomi.tres")
+const LEVER := preload("res://data/weapons/lever.tres")
+const M1911 := preload("res://data/weapons/m1911.tres")
 
 ## Weapons the player can pick as a primary (menu order).
-const PRIMARIES: Array[WeaponData] = [RIFLE, SMG, SHOTGUN, MARKSMAN, SNIPER, LMG, LAUNCHER]
+const PRIMARIES: Array[WeaponData] = [AK47, MP5, SHOTGUN, M14, M700, SUOMI, LEVER]
 const DEFAULT_PRIMARY := 0
 ## Weapons a bot may carry (one each).
-const BOT_POOL: Array[WeaponData] = [RIFLE, SMG, SHOTGUN, MARKSMAN, SNIPER, LMG]
+const BOT_POOL: Array[WeaponData] = [AK47, MP5, SHOTGUN, M14, M700, SUOMI]
 
 
 ## The player's loadout: chosen primary + the service pistol.
 static func player(primary: int = 0) -> Array[WeaponData]:
-	var out: Array[WeaponData] = [PRIMARIES[clampi(primary, 0, PRIMARIES.size() - 1)], PISTOL]
+	var out: Array[WeaponData] = [PRIMARIES[clampi(primary, 0, PRIMARIES.size() - 1)], M1911]
 	return out
 
 

@@ -24,9 +24,9 @@ const STRINGS := {
 		"MIN_S": "%d min", "SOON": "soon",
 		"TEAM_BLUE": "Blue Team", "TEAM_RED": "Red Team",
 		"DIFF_EASY": "Easy", "DIFF_NORMAL": "Normal", "DIFF_HARD": "Hard", "DIFF_INSANE": "Insane",
-		"W_RIFLE": "Assault Rifle", "W_SMG": "Submachine Gun", "W_SHOTGUN": "Combat Shotgun",
-		"W_MARKSMAN": "Marksman Rifle", "W_SNIPER": "Sniper Rifle", "W_LMG": "Light Machine Gun",
-		"W_LAUNCHER": "Rocket Launcher", "W_PISTOL": "Service Pistol", "W_FRAG": "Frag Grenade", "W_KNIFE": "Combat Knife",
+		"W_AK47": "AK-47", "W_MP5": "MP5", "W_SHOTGUN": "Shotgun",
+		"W_M14": "M14", "W_M700": "M700", "W_SUOMI": "Suomi KP",
+		"W_LEVER": "Lever Action", "W_M1911": "1911", "W_FRAG": "Frag Grenade", "W_KNIFE": "Combat Knife",
 		"MAP_RANGE": "Test Yard", "MAP_OUTPOST": "Desert Outpost", "MAP_DEPOT": "Industrial Depot",
 		"MAP_DISTRICT": "City District", "MAP_CAMP": "Mountain Camp",
 		"GET_READY": "GET READY", "GO": "GO!", "TIME_UP": "TIME UP",
@@ -46,9 +46,9 @@ const STRINGS := {
 		"MIN_S": "%d دقيقة", "SOON": "قريبًا",
 		"TEAM_BLUE": "الفريق الأزرق", "TEAM_RED": "الفريق الأحمر",
 		"DIFF_EASY": "سهل", "DIFF_NORMAL": "عادي", "DIFF_HARD": "صعب", "DIFF_INSANE": "مستحيل",
-		"W_RIFLE": "بندقية هجومية", "W_SMG": "رشاش آلي", "W_SHOTGUN": "بندقية خرطوش",
-		"W_MARKSMAN": "بندقية رشقات", "W_SNIPER": "بندقية قنص", "W_LMG": "رشاش خفيف",
-		"W_LAUNCHER": "قاذفة صواريخ", "W_PISTOL": "مسدس", "W_FRAG": "قنبلة يدوية", "W_KNIFE": "سكين قتال",
+		"W_AK47": "AK-47", "W_MP5": "MP5", "W_SHOTGUN": "بندقية خرطوش",
+		"W_M14": "M14", "W_M700": "M700", "W_SUOMI": "Suomi KP",
+		"W_LEVER": "Lever Action", "W_M1911": "1911", "W_FRAG": "قنبلة يدوية", "W_KNIFE": "سكين قتال",
 		"MAP_RANGE": "ساحة الاختبار", "MAP_OUTPOST": "الموقع الصحراوي", "MAP_DEPOT": "المستودع الصناعي",
 		"MAP_DISTRICT": "الحي الحضري", "MAP_CAMP": "المعسكر الجبلي",
 		"GET_READY": "استعد", "GO": "ابدأ!", "TIME_UP": "انتهى الوقت",
@@ -86,6 +86,8 @@ func t(key: String) -> String:
 
 
 func weapon_name(id: StringName) -> String:
+	if id == &"melee":
+		return t("W_KNIFE")
 	return t("W_" + String(id).to_upper())
 
 

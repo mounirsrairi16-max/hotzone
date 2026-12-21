@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://sim/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"suomi"
+display_name = "Suomi KP"
+fire_mode = 0
+is_power_weapon = false
+ticks_between_shots = 7
+burst_count = 1
+burst_spacing_ticks = 0
+reload_ticks = 270
+raise_ticks = 34
+damage = 26.0
+headshot_multiplier = 1.9
+precision = false
+full_damage_range = 28.0
+min_damage_range = 60.0
+min_damage_fraction = 0.6
+max_range = 170.0
+spread_degrees = 1.7
+pellets = 1
+scope_zoom = 1.3
+scope_spread = 0.45
+scope_move_speed = 0.55
+scope_overlay = false
+recoil_kick_degrees = 0.5
+recoil_side_degrees = 0.32
+recoil_max_degrees = 7.5
+recoil_recovery_delay_ticks = 6
+recoil_recovery_degrees_per_second = 13.0
+recoil_scoped = 0.68
+mag_size = 71
+reserve = 142
+infinite_reserve = true
+reload_per_round = false
