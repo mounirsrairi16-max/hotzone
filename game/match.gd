@@ -25,11 +25,14 @@ var _touch_mode: bool = false
 var _last_reload: int = 0
 var _step_dist: float = 0.0
 var _bot_step: Dictionary = {}
+var _loading: CanvasLayer
 
 
 func _ready() -> void:
 	cfg = Game.take_match()
 	_touch_mode = OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+	_loading = _make_loading_overlay(str(cfg.get("map", Maps.DEFAULT)))
+	add_child(_loading)
 	_map = Maps.make_gameplay(str(cfg.get("map", Maps.DEFAULT)))
 	_map.name = "Map"
 	add_child(_map)
@@ -68,7 +71,51 @@ func _ready() -> void:
 	input.look_yaw = session.local_player().state.yaw
 	if not _touch_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# Keep the loading card up until the map has actually been drawn once, so
+	# the player never sees the unfinished world or an empty HUD.
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(_loading):
+		_loading.queue_free()
+	_loading = null
 	_started = true
+
+
+## Dark full-screen card shown while the map, its lighting and the collision
+## bake load: title, map name and a short "loading" note.
+func _make_loading_overlay(map_id: String) -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "Loading"
+	layer.layer = 10
+	var bg := ColorRect.new()
+	bg.color = Color(0.035, 0.04, 0.045, 1.0)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(bg)
+	var box := VBoxContainer.new()
+	box.theme = Game.ui_theme()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(box)
+	var title := Label.new()
+	title.text = "HOTZONE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 72)
+	title.add_theme_color_override("font_color", Color(0.94, 0.9, 0.82))
+	box.add_child(title)
+	var map_lbl := Label.new()
+	map_lbl.text = Game.t(Maps.name_key(map_id))
+	map_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_lbl.add_theme_font_size_override("font_size", 34)
+	map_lbl.add_theme_color_override("font_color", Color(0.86, 0.72, 0.42))
+	box.add_child(map_lbl)
+	var tip := Label.new()
+	tip.text = Game.t("LOADING")
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.add_theme_font_size_override("font_size", 24)
+	tip.add_theme_color_override("font_color", Color(0.7, 0.68, 0.62))
+	box.add_child(tip)
+	return layer
 
 
 func _exit_tree() -> void:
