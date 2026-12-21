@@ -200,10 +200,12 @@ func _build_top() -> void:
 func _build_banner() -> void:
 	_banner = _label("", 76, Color.WHITE)
 	_banner.anchor_left = 0.5
+	_banner.anchor_top = 0.5
 	_banner.anchor_right = 0.5
+	_banner.anchor_bottom = 0.5
 	_banner.offset_left = -520.0
 	_banner.offset_right = 520.0
-	_banner.offset_top = -180.0
+	_banner.offset_top = -240.0
 	_banner.offset_bottom = -80.0
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -211,11 +213,13 @@ func _build_banner() -> void:
 	_root.add_child(_banner)
 	_sub = _label("", 38, Color.WHITE)
 	_sub.anchor_left = 0.5
+	_sub.anchor_top = 0.5
 	_sub.anchor_right = 0.5
+	_sub.anchor_bottom = 0.5
 	_sub.offset_left = -520.0
 	_sub.offset_right = 520.0
-	_sub.offset_top = -78.0
-	_sub.offset_bottom = -30.0
+	_sub.offset_top = -76.0
+	_sub.offset_bottom = -8.0
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_sub.visible = false
 	_root.add_child(_sub)
@@ -568,6 +572,14 @@ func set_board(rows: Array, local_id: int, visible_now: bool) -> void:
 		_board_grid.add_child(_label("", 24, Color.WHITE))
 
 
+## While the tree is paused the match node gets no input, so the HUD closes the
+## pause menu itself when Esc (ui_cancel) is pressed again.
+func _unhandled_input(event: InputEvent) -> void:
+	if _pause != null and _pause.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		resume_pressed.emit()
+
+
 func show_pause(paused: bool) -> void:
 	_pause.visible = paused
 	if paused:
@@ -632,4 +644,4 @@ func _process(delta: float) -> void:
 			(row.label as Label).queue_free()
 			_kill_rows.remove_at(i)
 		elif left < 800:
-			(row.label as Label).modulate.a = left / 800.0
+			((row.label as Label)).modulate.a = left / 800.0
