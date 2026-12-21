@@ -35,13 +35,13 @@ const LOOKS := {
 		"sky_top": Color(0.14, 0.34, 0.66), "sky_horizon": Color(0.74, 0.78, 0.82),
 		"horizon_tint": Color(1.0, 0.86, 0.70), "ground_color": Color(0.52, 0.46, 0.38),
 		"cloud_light": Color(0.93, 0.93, 0.92), "cloud_dark": Color(0.50, 0.52, 0.56),
-		"cloud_cover": 0.38, "cloud_scale": 0.9, "cloud_sharpness": 0.5, "cloud_offset": Vector2(3.1, 1.7),
+		"cloud_cover": 0.46, "cloud_scale": 0.9, "cloud_sharpness": 0.5, "cloud_offset": Vector2(3.1, 1.7),
 		"sun_glow": 0.5, "sun_disc_size": 0.8, "haze": 0.55, "horizon_curve": 0.35, "gradient_power": 2.2,
-		"sun_rot": Vector3(-32.0, -55.0, 0.0), "sun_color": Color(1.0, 0.86, 0.70), "sun_energy": 1.9, "sun_softness": 1.0,
-		"ambient": 0.50, "ambient_color": Color(0.72, 0.80, 0.95), "ambient_sky": 0.7,
-		"fill_rot": Vector3(-52.0, 125.0, 0.0), "fill_color": Color(0.72, 0.78, 0.92), "fill_energy": 0.22,
-		"fog_color": Color(0.70, 0.68, 0.64), "fog_density": 0.0018, "fog_aerial": 0.55, "fog_sun_scatter": 0.15,
-		"tonemap": "agx", "exposure": 0.88, "contrast": 1.10, "saturation": 0.86, "brightness": 1.0,
+		"sun_rot": Vector3(-32.0, -55.0, 0.0), "sun_color": Color(1.0, 0.86, 0.70), "sun_energy": 2.15, "sun_softness": 1.0,
+		"ambient": 0.46, "ambient_color": Color(0.78, 0.80, 0.88), "ambient_sky": 0.7,
+		"fill_rot": Vector3(-52.0, 125.0, 0.0), "fill_color": Color(0.82, 0.80, 0.74), "fill_energy": 0.30,
+		"fog_color": Color(0.74, 0.67, 0.56), "fog_density": 0.0026, "fog_aerial": 0.55, "fog_sun_scatter": 0.15,
+		"tonemap": "agx", "exposure": 0.84, "contrast": 1.12, "saturation": 0.86, "brightness": 1.0,
 		"grade_shadow": Color(0.96, 0.99, 1.04), "grade_highlight": Color(1.03, 1.0, 0.96), "grade_lift": 0.012,
 		"glow_intensity": 0.14, "glow_bloom": 0.0, "glow_threshold": 1.35,
 	},
@@ -54,11 +54,11 @@ const LOOKS := {
 		"cloud_light": Color(0.72, 0.74, 0.80), "cloud_dark": Color(0.26, 0.29, 0.37),
 		"cloud_cover": 0.72, "cloud_scale": 1.1, "cloud_sharpness": 0.6, "cloud_offset": Vector2(8.3, 2.4),
 		"sun_glow": 0.4, "sun_disc_size": 1.2, "haze": 0.6, "horizon_curve": 0.5, "gradient_power": 2.0,
-		"sun_rot": Vector3(-22.0, 22.0, 0.0), "sun_color": Color(1.0, 0.82, 0.64), "sun_energy": 1.35, "sun_softness": 1.5,
-		"ambient": 0.62, "ambient_color": Color(0.66, 0.74, 0.92), "ambient_sky": 0.7,
+		"sun_rot": Vector3(-22.0, 22.0, 0.0), "sun_color": Color(1.0, 0.82, 0.64), "sun_energy": 1.6, "sun_softness": 1.5,
+		"ambient": 0.60, "ambient_color": Color(0.66, 0.74, 0.92), "ambient_sky": 0.7,
 		"fill_rot": Vector3(-46.0, -158.0, 0.0), "fill_color": Color(0.60, 0.70, 0.92), "fill_energy": 0.24,
 		"fog_color": Color(0.44, 0.48, 0.58), "fog_density": 0.0038, "fog_aerial": 0.5, "fog_sun_scatter": 0.10,
-		"tonemap": "agx", "exposure": 1.0, "contrast": 1.12, "saturation": 0.84, "brightness": 1.0,
+		"tonemap": "agx", "exposure": 0.98, "contrast": 1.12, "saturation": 0.84, "brightness": 1.0,
 		"grade_shadow": Color(0.95, 0.99, 1.06), "grade_highlight": Color(1.04, 1.0, 0.94), "grade_lift": 0.012,
 		"glow_intensity": 0.28, "glow_bloom": 0.02, "glow_threshold": 1.15,
 	},
@@ -70,11 +70,11 @@ const LOOKS := {
 		"cloud_light": Color(0.96, 0.96, 0.95), "cloud_dark": Color(0.52, 0.55, 0.62),
 		"cloud_cover": 0.48, "cloud_scale": 1.0, "cloud_sharpness": 0.5, "cloud_offset": Vector2(1.3, 6.2),
 		"sun_glow": 0.45, "sun_disc_size": 0.8, "haze": 0.45, "horizon_curve": 0.3, "gradient_power": 2.3,
-		"sun_rot": Vector3(-38.0, 34.0, 0.0), "sun_color": Color(1.0, 0.91, 0.80), "sun_energy": 2.15, "sun_softness": 1.0,
-		"ambient": 0.55, "ambient_color": Color(0.70, 0.80, 0.96), "ambient_sky": 0.7,
+		"sun_rot": Vector3(-38.0, 34.0, 0.0), "sun_color": Color(1.0, 0.91, 0.80), "sun_energy": 2.35, "sun_softness": 1.0,
+		"ambient": 0.48, "ambient_color": Color(0.70, 0.80, 0.96), "ambient_sky": 0.7,
 		"fill_rot": Vector3(-42.0, -146.0, 0.0), "fill_color": Color(0.68, 0.78, 0.95), "fill_energy": 0.22,
-		"fog_color": Color(0.62, 0.68, 0.76), "fog_density": 0.0011, "fog_aerial": 0.6, "fog_sun_scatter": 0.08,
-		"tonemap": "agx", "exposure": 0.90, "contrast": 1.12, "saturation": 0.88, "brightness": 1.0,
+		"fog_color": Color(0.62, 0.68, 0.76), "fog_density": 0.0017, "fog_aerial": 0.6, "fog_sun_scatter": 0.08,
+		"tonemap": "agx", "exposure": 0.86, "contrast": 1.12, "saturation": 0.88, "brightness": 1.0,
 		"grade_shadow": Color(0.96, 0.99, 1.04), "grade_highlight": Color(1.03, 1.0, 0.96), "grade_lift": 0.010,
 		"glow_intensity": 0.12, "glow_bloom": 0.0, "glow_threshold": 1.4,
 	},
@@ -87,11 +87,11 @@ const LOOKS := {
 		"cloud_light": Color(0.86, 0.85, 0.84), "cloud_dark": Color(0.38, 0.42, 0.50),
 		"cloud_cover": 0.66, "cloud_scale": 1.15, "cloud_sharpness": 0.6, "cloud_offset": Vector2(5.4, 9.1),
 		"sun_glow": 0.55, "sun_disc_size": 1.4, "haze": 0.7, "horizon_curve": 0.55, "gradient_power": 2.0,
-		"sun_rot": Vector3(-24.0, 42.0, 0.0), "sun_color": Color(1.0, 0.86, 0.70), "sun_energy": 2.3, "sun_softness": 1.8,
-		"ambient": 0.90, "ambient_color": Color(0.70, 0.80, 0.96), "ambient_sky": 0.7,
-		"fill_rot": Vector3(-40.0, -138.0, 0.0), "fill_color": Color(0.68, 0.78, 0.96), "fill_energy": 0.44,
-		"fog_color": Color(0.60, 0.63, 0.68), "fog_density": 0.0026, "fog_aerial": 0.5, "fog_sun_scatter": 0.20,
-		"tonemap": "agx", "exposure": 1.14, "contrast": 1.08, "saturation": 0.84, "brightness": 1.0,
+		"sun_rot": Vector3(-24.0, 42.0, 0.0), "sun_color": Color(1.0, 0.86, 0.70), "sun_energy": 2.7, "sun_softness": 1.8,
+		"ambient": 0.82, "ambient_color": Color(0.72, 0.80, 0.94), "ambient_sky": 0.7,
+		"fill_rot": Vector3(-40.0, -138.0, 0.0), "fill_color": Color(0.70, 0.78, 0.94), "fill_energy": 0.36,
+		"fog_color": Color(0.66, 0.66, 0.68), "fog_density": 0.0016, "fog_aerial": 0.5, "fog_sun_scatter": 0.20,
+		"tonemap": "agx", "exposure": 1.08, "contrast": 1.12, "saturation": 0.78, "brightness": 1.0,
 		"grade_shadow": Color(0.95, 0.99, 1.06), "grade_highlight": Color(1.04, 1.0, 0.95), "grade_lift": 0.014,
 		"glow_intensity": 0.14, "glow_bloom": 0.0, "glow_threshold": 1.35,
 	},
@@ -110,14 +110,28 @@ const SMOOTH_ROCK := {
 ##  - camp grass ground is tinted drier / greyer so it stops looking toy green
 ## Tints multiply the albedo texture (values above 1 are allowed in Godot).
 const MAT_TINT := {
-	"camp": {"camp_cliff": Color(2.50, 2.50, 2.65), "camp_ground": Color(1.00, 0.96, 1.65)},
-	"outpost": {"desert_rock": Color(2.80, 2.85, 2.90)},
+	"camp": {"camp_cliff": Color(2.25, 2.12, 1.95), "camp_ground": Color(0.88, 0.86, 0.76), "pine_foliage": Color(0.95, 0.98, 0.80)},
+	"outpost": {"desert_rock": Color(2.35, 2.15, 1.90), "sandstone": Color(0.84, 0.74, 0.62), "sand": Color(0.90, 0.82, 0.70), "concrete_wall": Color(0.54, 0.55, 0.55)},
+	"depot": {"depot_wood": Color(0.78, 0.80, 0.78)},
+	"district": {"city_white": Color(0.86, 0.84, 0.80), "city_plaster": Color(0.90, 0.87, 0.82), "awning_red": Color(0.72, 0.64, 0.60), "urban_foliage": Color(0.82, 0.86, 0.66)},
 }
 ## Camp tents: the shipped canvas albedo is a flat 512 px colour with no detail,
 ## so it is swapped for a procedural woven-canvas albedo + normal (generated at
 ## load, tileable, 256 px). Values multiply the generated canvas colour.
 const MAT_CANVAS := {
-	"camp": {"tent_canvas_dark": Color(0.80, 0.82, 0.78), "tent_canvas": Color(1.12, 1.10, 1.06)},
+	"camp": {"tent_canvas_dark": Color(1.06, 1.04, 0.98), "tent_canvas": Color(1.12, 1.09, 1.0)},
+}
+## Baked vertex ambient occlusion (contact shadows in corners and dark bases
+## on walls, crates, rocks and tents). Rays are cast against the map's own
+## static collision at load. Code-only, adds no size to the game.
+##   strength : how dark a fully occluded vertex gets (0 = off)
+##   dist     : ray length in metres (how far occlusion reaches)
+##   floor    : lowest albedo multiplier a vertex can get
+const AO_SETTINGS := {
+	"outpost": {"strength": 0.80, "dist": 2.6, "floor": 0.45},
+	"depot": {"strength": 0.85, "dist": 2.4, "floor": 0.42},
+	"district": {"strength": 0.80, "dist": 2.2, "floor": 0.50},
+	"camp": {"strength": 0.75, "dist": 2.6, "floor": 0.48},
 }
 
 ## District v4 only: GPU-instanced crashed cars + Soviet panel upper storeys.
@@ -147,8 +161,10 @@ func _ready() -> void:
 		push_error("MapScene: missing map " + path)
 	_fix_materials()
 	_smooth_rock_normals()
+	_weather_materials()
 	_collect_spawns()
 	_setup_environment()
+	_bake_vertex_ao()
 
 
 ## Applies MAT_TINT (albedo colour) and MAT_CANVAS (procedural canvas albedo +
@@ -217,7 +233,7 @@ func _make_canvas_textures() -> Array:
 	ridge.resize(n)
 	for i in n:
 		ridge[i] = sin(PI * fposmod(i * 0.5, 1.0))
-	var base := Color(0.355, 0.375, 0.275)
+	var base := Color(0.45, 0.42, 0.34)
 	var dirt := Color(0.20, 0.175, 0.13)
 	var tau_n := TAU / float(n)
 	for y in n:
@@ -237,6 +253,8 @@ func _make_canvas_textures() -> Array:
 					stain = acc
 				else:
 					grime = acc
+			var strip := (x >> 6) & 3
+			var strip_tone := 1.0 + (float(strip) - 1.5) * 0.03
 			var rx := ridge[x]
 			var ry := ridge[y]
 			var weave := 0.0
@@ -245,17 +263,18 @@ func _make_canvas_textures() -> Array:
 			else:
 				weave = ry * (0.55 + 0.45 * rx)
 			var gap := clampf(1.0 - minf(rx, ry) * 6.0, 0.0, 1.0)
-			var shade := 1.0 + 0.20 * fold + (weave - 0.5) * 0.12 - gap * 0.10 + rng.randf_range(-0.02, 0.02)
+			var shade := 1.0 + 0.26 * fold + (weave - 0.5) * 0.20 - gap * 0.14 + rng.randf_range(-0.02, 0.02)
 			# Vertical seams every 64 px: 1 px dark seam + stitch dashes beside it.
 			var sx := x & 63
 			if sx < 1:
-				shade *= 0.70
+				shade *= 0.55
 			elif (sx == 2 or sx == 3) and (y & 7) < 4:
 				shade *= 1.14
+			shade *= strip_tone
 			var r := base.r * shade
 			var g := base.g * shade
 			var b := base.b * shade
-			var d := clampf(stain * 0.9 + grime * 0.35, 0.0, 1.0) * 0.5
+			var d := clampf(stain * 0.9 + grime * 0.35, 0.0, 1.0) * 0.34
 			r = r * (1.0 - d) + dirt.r * shade * 0.85 * d
 			g = g * (1.0 - d) + dirt.g * shade * 0.85 * d
 			b = b * (1.0 - d) + dirt.b * shade * 0.85 * d
@@ -278,6 +297,189 @@ func _make_canvas_textures() -> Array:
 	col.generate_mipmaps()
 	nrm.generate_mipmaps()
 	return [ImageTexture.create_from_image(col), ImageTexture.create_from_image(nrm)]
+
+
+## Adds a generated dirt / wear overlay (detail texture, multiply blend) to
+## every opaque textured surface. Real walls, roofs, concrete and ground are
+## never one clean colour: stains, grime and dust patches break the flat look.
+## Code-only: the 256 px tileable texture is generated at load.
+func _weather_materials() -> void:
+	var grunge: Texture2D = _make_grunge_texture()
+	var cache := {}
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var inst := n as MeshInstance3D
+		var mesh: Mesh = inst.mesh
+		if mesh == null:
+			continue
+		for s in mesh.get_surface_count():
+			var mat: Material = inst.get_surface_override_material(s)
+			if mat == null:
+				mat = mesh.surface_get_material(s)
+			if mat == null or not (mat is BaseMaterial3D):
+				continue
+			var b := mat as BaseMaterial3D
+			if b.albedo_texture == null or b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.emission_enabled:
+				continue
+			var key := b.get_instance_id()
+			if not cache.has(key):
+				if b.detail_enabled:
+					cache[key] = b
+				else:
+					var dup := b.duplicate() as BaseMaterial3D
+					dup.detail_enabled = true
+					dup.detail_albedo = grunge
+					dup.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+					dup.detail_uv_layer = BaseMaterial3D.DETAIL_UV_1
+					cache[key] = dup
+			var worn: BaseMaterial3D = cache[key]
+			# Surfaces that use the mesh's own material get the new material on
+			# the mesh (no override), so shared LOD meshes keep their shared
+			# original material slots where other systems expect them.
+			if inst.get_surface_override_material(s) != null:
+				inst.set_surface_override_material(s, worn)
+			elif mesh.surface_get_material(s) != worn:
+				mesh.surface_set_material(s, worn)
+
+
+## Tileable grime map (256 px, white with darker dirt patches): grime, dust
+## and stains. Multiply-blended over albedo as a detail texture.
+func _make_grunge_texture() -> ImageTexture:
+	var n := 256
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9187
+	var acc := PackedFloat32Array()
+	acc.resize(n * n)
+	for oct in [[8, 0.35], [16, 0.30], [32, 0.22], [64, 0.13]]:
+		var freq: int = oct[0]
+		var amp: float = oct[1]
+		var grid := PackedFloat32Array()
+		grid.resize(freq * freq)
+		for i in freq * freq:
+			grid[i] = rng.randf()
+		var cell := float(n) / float(freq)
+		for y in n:
+			var gy := float(y) / cell
+			var y0 := int(floor(gy)) % freq
+			var y1 := (y0 + 1) % freq
+			var fy := gy - floorf(gy)
+			fy = fy * fy * (3.0 - 2.0 * fy)
+			for x in n:
+				var gx := float(x) / cell
+				var x0 := int(floor(gx)) % freq
+				var x1 := (x0 + 1) % freq
+				var fx := gx - floorf(gx)
+				fx = fx * fx * (3.0 - 2.0 * fx)
+				var v := lerpf(lerpf(grid[y0 * freq + x0], grid[y0 * freq + x1], fx), lerpf(grid[y1 * freq + x0], grid[y1 * freq + x1], fx), fy)
+				acc[y * n + x] += v * amp
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	for y in n:
+		for x in n:
+			var v := acc[y * n + x]
+			var dirt := smoothstep(0.50, 0.86, v)
+			var m := 1.0 - 0.20 * dirt + rng.randf_range(-0.012, 0.012)
+			img.set_pixel(x, y, Color(clampf(m, 0.0, 1.0), clampf(m * 0.985, 0.0, 1.0), clampf(m * 0.94, 0.0, 1.0)))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Bakes ambient occlusion into vertex colours (multiplied into albedo). Each
+## unique vertex casts a few cosine-weighted rays against the map's collision;
+## corners, wall bases, under roofs and where ground meets walls get darker,
+## which gives the contact shadows a real game has. Async (waits for physics).
+func _bake_vertex_ao() -> void:
+	var cfg: Dictionary = AO_SETTINGS.get(id, {})
+	var strength: float = float(cfg.get("strength", 0.0))
+	if strength <= 0.0:
+		return
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return
+	var maxd: float = float(cfg.get("dist", 2.4))
+	var floorv: float = float(cfg.get("floor", 0.45))
+	var rays := 9
+	var dirs: Array[Vector3] = []
+	for i in rays:
+		var r := sqrt((float(i) + 0.5) / float(rays))
+		var phi := float(i) * 2.39996323
+		dirs.append(Vector3(r * cos(phi), sqrt(maxf(0.0, 1.0 - r * r)), r * sin(phi)))
+	var q := PhysicsRayQueryParameters3D.new()
+	var ao_cache := {}
+	var mat_cache := {}
+	# Meshes shared by several instances (car / container / building LODs,
+	# instanced panels) are skipped so their mesh data stays shared and memory
+	# does not grow.
+	var mesh_users := {}
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh != null:
+			mesh_users[mi.mesh] = int(mesh_users.get(mi.mesh, 0)) + 1
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var inst := n as MeshInstance3D
+		var mesh: Mesh = inst.mesh
+		if mesh == null or int(mesh_users.get(mesh, 0)) > 1:
+			continue
+		var xf := inst.global_transform
+		var xf_b := xf.basis
+		var out := ArrayMesh.new()
+		var changed := false
+		for s in mesh.get_surface_count():
+			var mat: Material = inst.get_surface_override_material(s)
+			if mat == null:
+				mat = mesh.surface_get_material(s)
+			var arrays: Array = mesh.surface_get_arrays(s)
+			var verts = arrays[Mesh.ARRAY_VERTEX]
+			var normals = arrays[Mesh.ARRAY_NORMAL]
+			var use: bool = mat is BaseMaterial3D and verts != null and normals != null and normals.size() == verts.size()
+			if use:
+				var b := mat as BaseMaterial3D
+				if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.emission_enabled:
+					use = false
+			if use:
+				var colors := PackedColorArray()
+				colors.resize(verts.size())
+				for i in verts.size():
+					var p: Vector3 = xf * verts[i]
+					var key := Vector3i(roundi(p.x * 50.0), roundi(p.y * 50.0), roundi(p.z * 50.0))
+					var ao: float = float(ao_cache.get(key, -1.0))
+					if ao < 0.0:
+						var nn: Vector3 = (xf_b * normals[i]).normalized()
+						var t: Vector3 = nn.cross(Vector3(0.0, 1.0, 0.0))
+						if t.length_squared() < 0.01:
+							t = nn.cross(Vector3(1.0, 0.0, 0.0))
+						t = t.normalized()
+						var bt: Vector3 = t.cross(nn)
+						var ang := float(i) * 2.39996323
+						var ca := cos(ang)
+						var sa := sin(ang)
+						var t2: Vector3 = t * ca + bt * sa
+						var b2: Vector3 = bt * ca - t * sa
+						var origin: Vector3 = p + nn * 0.06
+						var occ := 0.0
+						for d in dirs:
+							q.from = origin
+							q.to = origin + (t2 * d.x + nn * d.y + b2 * d.z) * maxd
+							var hit: Dictionary = space.intersect_ray(q)
+							if not hit.is_empty():
+								occ += 1.0 - 0.55 * (origin.distance_to(hit.position) / maxd)
+						ao = clampf(1.0 - occ / float(rays) * strength, floorv, 1.0)
+						ao_cache[key] = ao
+					colors[i] = Color(ao, ao, ao, 1.0)
+				arrays[Mesh.ARRAY_COLOR] = colors
+				changed = true
+			out.add_surface_from_arrays(mesh.surface_get_primitive_type(s), arrays)
+			out.surface_set_material(s, mesh.surface_get_material(s))
+			if use:
+				var b2m := mat as BaseMaterial3D
+				var mkey := b2m.get_instance_id()
+				if not mat_cache.has(mkey):
+					var dup := b2m.duplicate() as BaseMaterial3D
+					dup.vertex_color_use_as_albedo = true
+					mat_cache[mkey] = dup
+				inst.set_surface_override_material(s, mat_cache[mkey])
+		if changed:
+			inst.mesh = out
 
 
 ## Rebuilds smooth (area-weighted, position-merged) normals on the rock
@@ -419,7 +621,7 @@ func _setup_environment() -> void:
 	env.set_glow_level(3, 1.0)
 	env.set_glow_level(4, 0.5)
 	env.set_glow_level(5, 0.0)
-	# Film grade per map: desaturated, contrasty, cool shadows, cool highlights.
+	# Film grade per map: desaturated, contrasty, cool shadows, warm highlights.
 	env.adjustment_enabled = true
 	env.adjustment_brightness = float(look.get("brightness", 1.0))
 	env.adjustment_contrast = float(look.get("contrast", 1.1))
