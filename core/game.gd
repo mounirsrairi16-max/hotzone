@@ -36,7 +36,7 @@ const STRINGS := {
 		"COL_NAME": "Name", "COL_KILLS": "Kills", "COL_DEATHS": "Deaths", "COL_ASSISTS": "Assists",
 		"BTN_FIRE": "FIRE", "BTN_AIM": "AIM", "BTN_JUMP": "JUMP", "BTN_CROUCH": "CROUCH",
 		"BTN_RELOAD": "RELOAD", "BTN_SWITCH": "SWAP", "BTN_GRENADE": "NADE", "BTN_KNIFE": "KNIFE",
-		"HUD_SCORE": "%d : %d",
+		"HUD_SCORE": "%d : %d", "LOADING": "Loading...",
 	},
 	"ar": {
 		"SUBTITLE": "لعبة تصويب تكتيكية جماعية",
@@ -58,7 +58,7 @@ const STRINGS := {
 		"COL_NAME": "الاسم", "COL_KILLS": "قتلات", "COL_DEATHS": "وفيات", "COL_ASSISTS": "مساعدات",
 		"BTN_FIRE": "إطلاق", "BTN_AIM": "تصويب", "BTN_JUMP": "قفز", "BTN_CROUCH": "انحناء",
 		"BTN_RELOAD": "تلقيم", "BTN_SWITCH": "تبديل", "BTN_GRENADE": "قنبلة", "BTN_KNIFE": "سكين",
-		"HUD_SCORE": "%d : %d",
+		"HUD_SCORE": "%d : %d", "LOADING": "جاري التحميل...",
 	},
 }
 
