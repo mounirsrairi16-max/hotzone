@@ -27,6 +27,7 @@ os.makedirs(TMP, exist_ok=True)
 L_CLIPS = ["L_IDLE", "L_WALK_F", "L_SPRINT_F", "L_CROUCH_IDLE", "L_CROUCH_F", "L_FALL", "L_JUMP", "L_LAND",
            "L_TO_CROUCH", "L_TO_STAND"]
 U_CLIPS = ["U_RIFLE_IDLE", "U_RIFLE_MOVE", "U_RIFLE_SPRINT", "U_RIFLE_AIM", "U_RIFLE_AIR", "U_RIFLE_RAISE"]
+R_CLIPS = ["U_ak47_RELOAD", "U_mp5_RELOAD", "U_m14_RELOAD", "U_suomi_RELOAD"]
 
 def reset_pose(arm):
     for pb in arm.pose.bones:
@@ -206,7 +207,7 @@ def save_sheet(rows, out_path):
 
 
 t0 = time.time()
-for group, names, cam_fn in (("L", L_CLIPS, set_side_camera), ("U", U_CLIPS, set_upper_camera)):
+for group, names, cam_fn in (("L", L_CLIPS, set_side_camera), ("U", U_CLIPS, set_upper_camera), ("R", R_CLIPS, set_upper_camera)):
     if GROUP not in ("all", group):
         continue
     cam_fn()

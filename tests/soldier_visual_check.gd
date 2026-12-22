@@ -1,13 +1,16 @@
 extends SceneTree
 ## Headless check for the in-game fighter (game/soldier_visual.gd): the
 ## realistic HOTZONE soldier GLB loads, faces the way the simulation expects,
-## and the procedural Idle / Run / Crouch poses keep the feet on the ground
-## with smooth motion. Also writes docs/character/work/pose_dump.json so the
-## same poses can be rendered in Blender (docs/character/work/render_poses.py).
-## Run: tools/bin/godot --headless --path projects/hotzone -s res://tests/soldier_visual_check.gd
+## and the two-layer animation state machine (hotzone_anims.glb clips: L_*
+## lower body + U_* upper body) picks the right clip for every sim state while
+## keeping the feet on the ground and the head at the hitbox height.
+## Also writes docs/character/work/pose_dump.json so the same poses can be
+## rendered in Blender (docs/character/work/render_poses.py).
+## Run: tools/bin/godot --headless --path . -s res://tests/soldier_visual_check.gd
 
 const DT := 1.0 / 60.0
 const DUMP_PATH := "res://docs/character/work/pose_dump.json"
+const AK47 := 0
 
 var _fails: int = 0
 var _v: SoldierVisual
@@ -37,6 +40,9 @@ func _run() -> void:
 			var idx = _mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
 			tris += idx.size() / 3 if idx != null else 0
 	_check("rig bound (55 bones)", _v._has_rig and _sk != null and _sk.get_bone_count() == 55)
+	_check("two animation layers loaded", _v._ap_lower != null and _v._ap_upper != null
+			and _v._ap_lower.get_animation_list().size() == 10 and _v._ap_upper.get_animation_list().size() == 10)
+	_check("layers carry only their own bones", _layer_tracks_ok())
 	_build_probes()
 	print("   probes=%d rest min_y=%.4f" % [_probes.size(), _mesh_min_y()])
 	_check("mesh loads (>= 40k tris)", _mi != null and tris >= 40000)
@@ -48,29 +54,37 @@ func _run() -> void:
 	_check("model faces -Z (toes forward)", toes.z < -0.05 and absf(toes.x) < 0.05)
 	_check("model faces -Z (left foot on -X side)", _bone("foot_l").x < 0.0 and _bone("foot_r").x > 0.0)
 
-	# --- Idle ---------------------------------------------------------------
+	# --- Idle: low-ready rifle hold + breathing ---------------------------------
 	var st := _state()
+	var prev := _state()
 	_v.update_from(null, st, 0.0)
-	_step(180)
+	_step(60)
 	var idle_min := _mesh_min_y()
-	var idle_hand := _bone("hand_l")
-	print("   idle: min_y=%.3f hand_l=%s head_y=%.3f foot_l=%s foot_r=%s" % [idle_min, str(idle_hand.snapped(Vector3(0.001, 0.001, 0.001))), _bone("head").y, str(_bone("foot_l").snapped(Vector3(0.001, 0.001, 0.001))), str(_bone("foot_r").snapped(Vector3(0.001, 0.001, 0.001)))])
+	var idle_head := _bone("head").y
+	var hl := _bone("hand_l")
+	var hr := _bone("hand_r")
+	print("   idle: min_y=%.3f head_y=%.3f hand_l=%s hand_r=%s clip=%s/%s" % [idle_min, idle_head,
+			str(hl.snapped(Vector3(0.001, 0.001, 0.001))), str(hr.snapped(Vector3(0.001, 0.001, 0.001))),
+			_v._lower_clip, _v._upper_clip])
+	_check("idle clip: L_IDLE + U_RIFLE_IDLE", _v._lower_clip == "L_IDLE" and _v._upper_clip == "U_RIFLE_IDLE")
 	_check("idle: feet on the ground", absf(idle_min) < 0.03)
-	_check("idle: arms hang by the sides", absf(idle_hand.x) < 0.42 and idle_hand.y < 1.05 and idle_hand.y > 0.65)
+	_check("idle: head at the stand hitbox height (1.62 m)", absf(idle_head + 0.047 - 1.62) < 0.05)
+	_check("idle: hands hold the rifle in front of the chest", hl.z < -0.20 and hl.y > 0.90 and hl.y < 1.35
+			and hr.z < -0.05 and hr.y > 0.85 and hr.y < 1.30)
 	_dump("idle")
 
-	# --- Run ------------------------------------------------------------------
-	var head_stand := _bone("head").y
-	st.velocity = Vector3(0.0, 0.0, -4.6)
-	st.move_state = PlayerSimState.Move.GROUND
-	_v.update_from(st, st, 0.0)
+	# --- Run (walk clip at 4.2 m/s) ---------------------------------------------
+	prev = st.copy()
+	st.velocity = Vector3(0.0, 0.0, -4.2)
+	st.sprinting = false
+	_apply(prev, st)
+	_check("walk clip: L_WALK_F + U_RIFLE_MOVE", _v._lower_clip == "L_WALK_F" and _v._upper_clip == "U_RIFLE_MOVE")
 	var lowest_min := 9.0
 	var highest_min := -9.0
 	var worst_floor := 9.0
 	var lowest_feet: Array[float] = []
 	var step_smooth := 0.0
 	var prev_hand := _bone("hand_l")
-	var prev_foot := _bone("foot_l")
 	var seen_left_lead := false
 	var seen_right_lead := false
 	for i in 240:
@@ -89,54 +103,156 @@ func _run() -> void:
 				seen_left_lead = true
 			if _bone("foot_r").z < fl.z - 0.08:
 				seen_right_lead = true
-		if _v._move_blend >= 1.0:
-			for target in [0.0, PI * 0.5, PI, PI * 1.5]:
-				var label := "run_%d" % int(round(target / (PI * 0.5)))
-				if not _dumped.has(label) and absf(wrapf(_v._phase - target, -PI, PI)) < 0.12:
-					_dump(label)
 	var avg_low := 0.0
 	for f in lowest_feet:
 		avg_low += f
 	avg_low /= maxf(1.0, float(lowest_feet.size()))
-	print("   run: mesh min_y in [%.3f, %.3f]  avg lowest foot bone y=%.3f  max hand step=%.3f  cadence=%.2f Hz" % [lowest_min, highest_min, avg_low, step_smooth, _v._speed])
-	_check("run: stride alternates both legs", seen_left_lead and seen_right_lead)
-	_check("run: feet do not sink in the ground", worst_floor > -0.06)
-	_check("run: feet stay near the ground", avg_low < 0.16 and highest_min < 0.20)
-	_check("run: limbs move smoothly (no pops)", step_smooth < 0.06 and _v._phase >= 0.0)
+	print("   walk: mesh min_y in [%.3f, %.3f]  avg lowest foot bone y=%.3f  max hand step=%.3f  rate=%.2f" % [
+			lowest_min, highest_min, avg_low, step_smooth, _v._ap_lower.speed_scale])
+	_check("walk: stride alternates both legs", seen_left_lead and seen_right_lead)
+	_check("walk: feet do not sink in the ground", worst_floor > -0.03)
+	_check("walk: feet stay near the ground", avg_low < 0.16 and highest_min < 0.20)
+	_check("walk: limbs move smoothly (no pops)", step_smooth < 0.05)
+	_check("walk: clip speed follows the ground speed", absf(_v._ap_lower.speed_scale - 1.0) < 0.02)
+	_dump("walk")
 
-	# --- Crouch ---------------------------------------------------------------
-	st.velocity = Vector3.ZERO
-	st.move_state = PlayerSimState.Move.GROUND
-	st.stance = PlayerSimState.Stance.CROUCH
-	_v.update_from(st, st, 0.0)
-	_step(120)
-	var crouch_min := _mesh_min_y()
-	var crouch_head := _bone("head").y
-	print("   crouch: min_y=%.3f head_y=%.3f (stand %.3f)" % [crouch_min, crouch_head, head_stand])
-	_check("crouch: body lowers", head_stand - crouch_head > 0.22 and head_stand - crouch_head < 0.42)
-	_check("crouch: feet on the ground", absf(crouch_min) < 0.04)
-	_dump("crouch")
-	# Crouch-walk: crouch blend and run blend together.
-	st.velocity = Vector3(-2.2, 0.0, 0.0)
-	_v.update_from(st, st, 0.0)
-	var cw_floor := 9.0
+	# --- Sprint (6.2 m/s) --------------------------------------------------------
+	prev = st.copy()
+	st.velocity = Vector3(0.0, 0.0, -6.2)
+	st.sprinting = true
+	_apply(prev, st)
+	_check("sprint clip: L_SPRINT_F + U_RIFLE_SPRINT", _v._lower_clip == "L_SPRINT_F" and _v._upper_clip == "U_RIFLE_SPRINT")
+	var sprint_floor := 9.0
+	var sprint_steady := 9.0
 	for i in 90:
 		_step(1)
-		if i % 3 == 0:
-			cw_floor = minf(cw_floor, _mesh_min_y())
-	print("   crouch-walk: mesh min_y=%.3f" % cw_floor)
-	_check("crouch-walk: feet do not sink in the ground", cw_floor > -0.06)
+		var my := _mesh_min_y()
+		sprint_floor = minf(sprint_floor, my)
+		if i >= 12:  # after the 0.15 s cross-fade from L_WALK_F
+			sprint_steady = minf(sprint_steady, my)
+	print("   sprint: mesh min_y=%.3f (steady %.3f) rate=%.2f" % [sprint_floor, sprint_steady, _v._ap_lower.speed_scale])
+	_check("sprint: feet do not sink in the ground (blend dip < 6 cm)", sprint_floor > -0.06)
+	_check("sprint: clip itself stays on the ground", sprint_steady > -0.025)
+	_check("sprint: clip speed follows the ground speed", absf(_v._ap_lower.speed_scale - 1.0) < 0.02)
+	_dump("sprint")
+
+	# --- Crouch: transition clip, then crouch idle ------------------------------
+	prev = st.copy()
+	st.velocity = Vector3.ZERO
+	st.sprinting = false
+	st.stance = PlayerSimState.Stance.CROUCH
+	_apply(prev, st)
+	_step(5)
+	_check("crouch: L_TO_CROUCH transition clip first", _v._lower_clip == "L_TO_CROUCH")
+	_step(30)
+	_check("crouch: L_CROUCH_IDLE after the transition", _v._lower_clip == "L_CROUCH_IDLE")
+	var crouch_min := _mesh_min_y()
+	var crouch_head := _bone("head").y
+	print("   crouch: min_y=%.3f head_y=%.3f (stand %.3f) clip=%s/%s" % [crouch_min, crouch_head, idle_head,
+			_v._lower_clip, _v._upper_clip])
+	_check("crouch: body lowers", idle_head - crouch_head > 0.45 and idle_head - crouch_head < 0.70)
+	_check("crouch: head at the crouch hitbox height (1.05 m)", absf(crouch_head + 0.047 - 1.05) < 0.06)
+	_check("crouch: feet on the ground", absf(crouch_min) < 0.04)
+	_check("crouch: weapon stays held (U_RIFLE_IDLE)", _v._upper_clip == "U_RIFLE_IDLE")
+	_dump("crouch")
+
+	# Crouch-walk: L_CROUCH_F at 2.2 m/s.
+	prev = st.copy()
+	st.velocity = Vector3(-2.2, 0.0, 0.0)
+	_apply(prev, st)
+	_check("crouch-walk clip: L_CROUCH_F + U_RIFLE_MOVE", _v._lower_clip == "L_CROUCH_F" and _v._upper_clip == "U_RIFLE_MOVE")
+	var cw_floor := 9.0
+	var cw_steady := 9.0
+	for i in 90:
+		_step(1)
+		var my := _mesh_min_y()
+		cw_floor = minf(cw_floor, my)
+		if i >= 12:  # after the 0.15 s cross-fade from L_CROUCH_IDLE
+			cw_steady = minf(cw_steady, my)
+	print("   crouch-walk: mesh min_y=%.3f (steady %.3f) clip=%s/%s" % [cw_floor, cw_steady, _v._lower_clip, _v._upper_clip])
+	_check("crouch-walk: feet do not sink in the ground (blend dip < 6 cm)", cw_floor > -0.06)
+	_check("crouch-walk: clip itself stays on the ground", cw_steady > -0.02)
+	_dump("crouch_walk")
+
+	# --- Stand up: transition clip ----------------------------------------------
+	prev = st.copy()
+	st.velocity = Vector3.ZERO
+	st.stance = PlayerSimState.Stance.STAND
+	_apply(prev, st)
+	_step(5)
+	_check("stand-up: L_TO_STAND transition clip first", _v._lower_clip == "L_TO_STAND")
+	_step(90)
+	_check("stand-up: back to L_IDLE", _v._lower_clip == "L_IDLE")
+
+	# --- Jump / fall / land -------------------------------------------------------
+	prev = st.copy()
+	var air := st.copy()
+	air.move_state = PlayerSimState.Move.AIR
+	air.velocity = Vector3(0.0, 5.0, 0.0)
+	_apply(prev, air)
+	_check("jump: L_JUMP at take-off + U_RIFLE_AIR", _v._lower_clip == "L_JUMP" and _v._upper_clip == "U_RIFLE_AIR")
+	_dump("jump")
+	_step(40)
+	_check("air: L_FALL after the take-off clip", _v._lower_clip == "L_FALL" and _v._upper_clip == "U_RIFLE_AIR")
+	_dump("fall")
+	prev = air.copy()
+	var grounded := air.copy()
+	grounded.move_state = PlayerSimState.Move.GROUND
+	grounded.velocity = Vector3.ZERO
+	_apply(prev, grounded)
+	_step(3)
+	_check("landing: L_LAND after touch-down", _v._lower_clip == "L_LAND")
+	_dump("land")
+	_step(40)
+	_check("landing: back to L_IDLE after the land clip", _v._lower_clip == "L_IDLE")
+
+	# --- Reload: clip position follows the sim reload countdown ------------------
+	st = grounded.copy()
+	prev = st.copy()
+	st.reload[AK47] = 138
+	_apply(prev, st)
+	_check("reload: U_ak47_RELOAD clip", _v._upper_clip == "U_ak47_RELOAD" and _v._ap_upper.current_animation == "U_ak47_RELOAD")
+	_dump("reload")
+	for i in 29:
+		st.reload[AK47] -= 1
+	prev = st.copy()
+	st.reload[AK47] -= 1
+	_apply(prev, st)
+	var rpos := _v._ap_upper.current_animation_position
+	print("   reload: clip pos=%.3f s after 30 ticks (sim 0.500 s)" % rpos)
+	_check("reload: clip position tracks the sim countdown", absf(rpos - 0.5) < 0.02)
+	prev = st.copy()
+	st.reload[AK47] = 0
+	_apply(prev, st)
+	_check("reload end: back to U_RIFLE_IDLE", _v._upper_clip == "U_RIFLE_IDLE")
+
+	# --- Weapon raise after a switch ---------------------------------------------
+	prev = st.copy()
+	st.switch_ticks = 24
+	_apply(prev, st)
+	_check("switch: U_RIFLE_RAISE clip", _v._upper_clip == "U_RIFLE_RAISE")
+	for i in 10:
+		st.switch_ticks -= 1
+		_step(1)
+	prev = st.copy()
+	st.switch_ticks -= 1
+	_apply(prev, st)
+	rpos = _v._ap_upper.current_animation_position
+	print("   raise: clip pos=%.3f s after 12 of 24 ticks" % rpos)
+	_check("switch: raise clip position tracks switch_ticks", absf(rpos - 0.2) < 0.02)
+	prev = st.copy()
+	st.switch_ticks = 0
+	_apply(prev, st)
+	_check("switch end: back to U_RIFLE_IDLE", _v._upper_clip == "U_RIFLE_IDLE")
 
 	# --- Visibility / position ------------------------------------------------
-	st.stance = PlayerSimState.Stance.STAND
-	st.velocity = Vector3.ZERO
-	_v.update_from(st, st, 0.0)
-	_step(30)
+	prev = st.copy()
 	st.alive = false
-	_v.update_from(st, st, 0.0)
+	_apply(prev, st)
 	_check("dead fighter is hidden", not _v.visible)
+	prev = st.copy()
 	st.alive = true
-	_v.update_from(st, st, 0.0)
+	_apply(prev, st)
 	_check("alive fighter is visible", _v.visible)
 
 	# Save the captured poses for the Blender render.
@@ -159,12 +275,48 @@ func _state() -> PlayerSimState:
 	var s := PlayerSimState.new()
 	s.move_state = PlayerSimState.Move.GROUND
 	s.position = Vector3.ZERO
+	s.weapons = PackedInt32Array([AK47])
+	s.reload = PackedInt32Array([0])
+	s.weapon_slot = 0
 	return s
+
+
+## Hands the new state to the visual and steps one frame (what the game does
+## every rendered frame: update_from, then _process → _advance).
+func _apply(prev: PlayerSimState, curr: PlayerSimState) -> void:
+	_v.update_from(prev, curr, 0.0)
+	_step(1)
 
 
 func _step(n: int = 1) -> void:
 	for i in n:
 		_v._advance(DT)
+
+
+func _layer_tracks_ok() -> bool:
+	var lower := {}
+	for b in SoldierVisual.LOWER_BONES:
+		lower[b] = true
+	var upper := {}
+	for b in SoldierVisual.UPPER_BONES:
+		upper[b] = true
+	for fn in ["thumb", "index", "middle", "ring", "pinky"]:
+		for j in [1, 2, 3]:
+			for s in ["l", "r"]:
+				upper["%s_0%d_%s" % [fn, j, s]] = true
+	for ap in [_v._ap_lower, _v._ap_upper]:
+		if ap == null:
+			return false
+		var is_lower: bool = ap == _v._ap_lower
+		for cn in ap.get_animation_list():
+			var a: Animation = ap.get_animation(cn)
+			for t in a.get_track_count():
+				var path := String(a.track_get_path(t))
+				var bone := path.get_slice(":", path.get_slice_count(":") - 1)
+				if (is_lower and not lower.has(bone)) or (not is_lower and not upper.has(bone)):
+					print("   bad track ", cn, " ", bone)
+					return false
+	return true
 
 
 func _bone(bn: String) -> Vector3:
@@ -229,7 +381,8 @@ func _dump(label: String) -> void:
 		var b := m.basis
 		var o := m.origin
 		mats[_sk.get_bone_name(i)] = [b.x.x, b.x.y, b.z.x, b.y.x, b.y.y, b.z.y, b.z.x, b.z.y, b.z.z, o.x, o.y, o.z]
-	_dumps.append({"label": label, "phase": _v._phase, "move": _v._move_blend, "crouch": _v._crouch_blend,
+	_dumps.append({"label": label, "lower": _v._lower_clip, "upper": _v._upper_clip,
+			"lower_pos": _v._ap_lower.current_animation_position, "upper_pos": _v._ap_upper.current_animation_position,
 			"mats": mats})
 
 

@@ -40,7 +40,12 @@ def head_center(head_z):
 
 def bones_keyed(act):
     paths = set()
-    for fc in act.fcurves:
+    if hasattr(act, "fcurves"):
+        fcurves = list(act.fcurves)
+    else:  # Blender 5.x slotted/layered actions
+        fcurves = [fc for layer in act.layers for strip in layer.strips
+                   for bag in strip.channelbags for fc in bag.fcurves]
+    for fc in fcurves:
         p = fc.data_path
         if p.startswith('pose.bones["'):
             paths.add(p.split('"')[1])

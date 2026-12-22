@@ -388,16 +388,29 @@ def bake_action(rig, name, poses, bones, fps=30):
     (LINEAR), location on Root and pelvis only. Returns the action."""
     arm = rig.arm
     act = bpy.data.actions.new(name)
+    # Blender 4.5 exposes act.fcurves directly; Blender 5.x uses slotted/layered
+    # actions, where the F-Curves live in a channelbag of a keyframe strip.
+    if hasattr(act, "fcurves"):
+        def new_fcurve(path, index, group):
+            return act.fcurves.new(path, index=index, action_group=group)
+    else:
+        slot = act.slots.new(id_type='OBJECT', name=arm.name)
+        layer = act.layers.new("Layer")
+        strip = layer.strips.new(type='KEYFRAME')
+        bag = strip.channelbag(slot, ensure=True)
+
+        def new_fcurve(path, index, group):
+            return bag.fcurves.new(path, index=index, group_name=group)
     n = len(poses)
     curves = {}
     for b in bones:
         for i in range(4):
-            curves[(b, "rotation_quaternion", i)] = act.fcurves.new(
-                'pose.bones["%s"].rotation_quaternion' % b, index=i, action_group=b)
+            curves[(b, "rotation_quaternion", i)] = new_fcurve(
+                'pose.bones["%s"].rotation_quaternion' % b, i, b)
         if b in ("Root", "pelvis"):
             for i in range(3):
-                curves[(b, "location", i)] = act.fcurves.new(
-                    'pose.bones["%s"].location' % b, index=i, action_group=b)
+                curves[(b, "location", i)] = new_fcurve(
+                    'pose.bones["%s"].location' % b, i, b)
     quat_series = {}
     loc_series = {}
     prev = {}

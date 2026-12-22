@@ -214,6 +214,16 @@ func _render(delta: float) -> void:
 	_footsteps(delta, me, seen)
 
 
+## Distance between two footfalls (one step) for the state's gait, matching the
+## foot-contact timing of the character clips: walk 1.54 m (22 frames at
+## 4.2 m/s), sprint 1.86 m (18 frames at 6.2 m/s), crouch 0.73 m (20 frames at
+## 2.2 m/s).
+func _step_stride(s: PlayerSimState) -> float:
+	if s.stance != PlayerSimState.Stance.STAND:
+		return 0.73
+	return 1.86 if s.sprinting else 1.54
+
+
 ## Local and nearby fighters' footsteps, and the local reload click.
 func _footsteps(delta: float, me: SimPlayer, seen: Dictionary) -> void:
 	var s := me.state
@@ -221,7 +231,7 @@ func _footsteps(delta: float, me: SimPlayer, seen: Dictionary) -> void:
 		var hsp := Vector2(s.velocity.x, s.velocity.z).length()
 		if hsp > 1.2:
 			_step_dist += hsp * delta
-			var stride := 2.7 if s.sprinting else 2.1
+			var stride := _step_stride(s)
 			if _step_dist >= stride:
 				_step_dist = 0.0
 				audio.step(true, s.position, s.sprinting)
@@ -243,7 +253,7 @@ func _footsteps(delta: float, me: SimPlayer, seen: Dictionary) -> void:
 			var v := Vector2(st.velocity.x, st.velocity.z).length()
 			if v > 1.2:
 				_bot_step[id] += v * delta
-				if _bot_step[id] >= 2.2:
+				if _bot_step[id] >= _step_stride(st):
 					_bot_step[id] = 0.0
 					audio.step(false, st.position, st.sprinting)
 			else:
