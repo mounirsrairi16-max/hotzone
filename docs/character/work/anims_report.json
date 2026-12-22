@@ -1,0 +1,156 @@
+{
+ "L_IDLE": {
+  "frames": 90,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {
+   "thigh_l": 0.0019,
+   "thigh_r": 0.0019
+  }
+ },
+ "L_WALK_F": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_SPRINT_F": {
+  "frames": 18,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_IDLE": {
+  "frames": 90,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_F": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_FALL": {
+  "frames": 30,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_JUMP": {
+  "frames": 10,
+  "layer": "L",
+  "loop": false,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_LAND": {
+  "frames": 12,
+  "layer": "L",
+  "loop": false,
+  "bones": 13,
+  "clamps": {
+   "thigh_l": 0.0028,
+   "thigh_r": 0.0028
+  }
+ },
+ "L_TO_CROUCH": {
+  "frames": 12,
+  "layer": "L",
+  "loop": false,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_TO_STAND": {
+  "frames": 12,
+  "layer": "L",
+  "loop": false,
+  "bones": 13,
+  "clamps": {}
+ },
+ "U_RIFLE_IDLE": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_RIFLE_MOVE": {
+  "frames": 24,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_RIFLE_SPRINT": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_RIFLE_AIM": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_RIFLE_AIR": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_RIFLE_RAISE": {
+  "frames": 12,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_ak47_RELOAD": {
+  "frames": 69,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.1769
+  }
+ },
+ "U_mp5_RELOAD": {
+  "frames": 51,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.1769
+  }
+ },
+ "U_m14_RELOAD": {
+  "frames": 75,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.1769
+  }
+ },
+ "U_suomi_RELOAD": {
+  "frames": 135,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.1769
+  }
+ }
+}
