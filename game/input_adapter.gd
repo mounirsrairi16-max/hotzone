@@ -80,6 +80,10 @@ func aim_held() -> bool:
 	return enabled and (_mouse_aim or (touch_held & Held.AIM) != 0)
 
 
+func fire_held() -> bool:
+	return enabled and (_mouse_fire or (touch_held & Held.FIRE) != 0)
+
+
 func release_mouse() -> void:
 	_mouse_fire = false
 	_mouse_aim = false

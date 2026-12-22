@@ -7,6 +7,8 @@ const MENU_SCENE := "res://ui/main_menu.tscn"
 var cfg: Dictionary
 var session: OfflineSession
 var input := InputAdapter.new()
+var assist := AimAssist.new()
+var gyro := GyroAim.new()
 var view := FirstPersonView.new()
 var effects := Effects.new()
 var audio: MatchAudio
@@ -53,14 +55,19 @@ func _ready() -> void:
 	hud.resume_pressed.connect(func() -> void: _set_paused(false))
 	hud.again_pressed.connect(_on_again)
 	hud.menu_pressed.connect(_on_menu)
+	hud.edit_layout_pressed.connect(_on_edit_layout)
 
 	var touch_layer := CanvasLayer.new()
-	touch_layer.layer = 1
+	touch_layer.layer = 3
 	add_child(touch_layer)
 	touch = TouchControls.new()
 	touch.input = input
+	touch.hud = hud
 	touch.visible = _touch_mode
 	touch_layer.add_child(touch)
+	touch.set_active(_touch_mode)
+	touch.editing_changed.connect(_on_editing_changed)
+	hud.bind_touch(touch)
 
 	session = OfflineSession.new()
 	session.name = "Session"
@@ -72,8 +79,10 @@ func _ready() -> void:
 	if not _touch_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Keep the loading card up until the map has actually been drawn once, so
-	# the player never sees the unfinished world or an empty HUD.
-	await RenderingServer.frame_post_draw
+	# the player never sees the unfinished world or an empty HUD. Headless runs
+	# (tests) draw no frames, so they skip this wait.
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
 	if is_instance_valid(_loading):
 		_loading.queue_free()
 	_loading = null
@@ -154,8 +163,20 @@ func _render(delta: float) -> void:
 	var from: PlayerSimState = prev if prev != null and prev.discontinuity_gen == s.discontinuity_gen else s
 	if s.alive:
 		input.confirm_slot(s.weapon_slot)
+	elif _touch_mode:
+		# Dead: let go of every held touch control so the respawn starts clean.
+		touch.reset()
+	# Touch aim assist (presentation only): slows the look on a target in sight
+	# and adds a little magnetism while firing.
+	touch.assist_scale = 1.0
+	if _touch_mode and s.alive and bool(Game.touch.get("aim_assist", true)) and session.phase == MatchPhase.PLAYING:
+		var pull := assist.update(delta, view.camera.global_transform, me.current_weapon(), input.fire_held(),
+				_assist_targets(), view.get_world_3d().direct_space_state)
+		touch.assist_scale = assist.slowdown
+		if pull != Vector2.ZERO:
+			input.add_look(pull.x, pull.y)
 	else:
-		input.set_touch_bit(PlayerCommand.Held.FIRE, false)
+		assist.clear()
 	# Scope / aim down sights.
 	var scoped := input.aim_held() and WeaponSim.can_scope(s)
 	view.set_scoped(s.weapon() if scoped else null, scoped)
@@ -164,6 +185,12 @@ func _render(delta: float) -> void:
 	if scoped and s.weapon() != null:
 		zoom = maxf(lerpf(1.0, s.weapon().scope_zoom, view.scope_amount), 1.0)
 	input.look_scale = 1.0 / zoom
+	# Gyroscope aim (phone): the phone's rotation turns the view while the
+	# option is on (always, or only while aiming). It adds to the touch look;
+	# pausing stops _process.
+	if _touch_mode and s.alive and session.phase == MatchPhase.PLAYING and touch.gyro() \
+			and (not touch.gyro_scope_only() or input.aim_held()):
+		gyro.update(input, delta, touch.gyro_sensitivity(), touch.gyro_invert_h(), touch.gyro_invert_v())
 	var kick := from.recoil.lerp(s.recoil, alpha)
 	view.update_view(from.position.lerp(s.position, alpha), me.config.eye_for(s.stance),
 			input.look_yaw + kick.x, input.look_pitch + kick.y, s, me.current_weapon(), delta)
@@ -304,6 +331,22 @@ func _name_of(id: int) -> String:
 	return p.display_name if p != null else "?"
 
 
+## Enemy chest positions for touch aim assist (alive enemies only).
+func _assist_targets() -> Dictionary:
+	var out := {}
+	var me := session.local_player()
+	if me == null or session.world == null:
+		return out
+	for id in session.world.players:
+		if id == me.net_id:
+			continue
+		var p: SimPlayer = session.world.players[id]
+		if not p.state.alive or p.team == me.team:
+			continue
+		out[id] = p.state.position + Vector3(0.0, p.config.eye_for(p.state.stance) - 0.30, 0.0)
+	return out
+
+
 # --- Match flow ---
 
 func _on_phase(phase: int) -> void:
@@ -323,6 +366,7 @@ func _on_match_ended(results: Dictionary) -> void:
 	get_tree().paused = false
 	input.enabled = false
 	input.release_mouse()
+	touch.set_active(false)
 	touch.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_results(results)
@@ -344,9 +388,26 @@ func _set_paused(paused: bool) -> void:
 	input.reset_held()
 	input.release_mouse()
 	touch.reset()
+	touch.set_active(not paused)
 	hud.show_pause(paused)
 	if not _touch_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+
+
+## Opens the button layout editor from the pause panel (the match stays
+## paused while the player drags and resizes buttons).
+func _on_edit_layout() -> void:
+	if not _touch_mode or _finished:
+		return
+	if not _paused:
+		_set_paused(true)
+	hud.show_pause(false)
+	touch.start_editing()
+
+
+func _on_editing_changed(on: bool) -> void:
+	if not on and _paused and not _finished:
+		hud.show_pause(true)
 
 
 func _on_again() -> void:

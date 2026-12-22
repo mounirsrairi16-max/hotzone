@@ -1,14 +1,19 @@
 extends SceneTree
 ## Headless check of the presentation flow: main menu -> match scene with the
-## touch layout built -> simulated touch input (move, look, fire, jump, aim,
-## crouch) -> results screen. No rendering happens headless; this catches
-## script errors and checks the game logic still runs through the real scene.
+## touch layout built -> real touch events (stick push to sprint, FIRE held
+## and dragged, AIM and CROUCH toggles, then action presses) -> results
+## screen. No rendering happens headless; this catches script errors and
+## checks the game logic still runs through the real scene.
 ## Usage: godot --headless --path projects/hotzone -s res://tests/headless_scene.gd -- --touch
 
 func _initialize() -> void:
 	_run()
 
 func _run() -> void:
+	# Headless starts with a square window; use a phone-shaped 16:9 one.
+	root.size = Vector2i(1280, 720)
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await process_frame
 	change_scene_to_file("res://ui/main_menu.tscn")
 	await process_frame
 	await process_frame
@@ -36,21 +41,38 @@ func _run() -> void:
 	var pos_before := me.state.position
 	var aimed := false
 	var jumped := false
+	var play_ok := false
 	while not m._finished and Time.get_ticks_msec() - t0 < 30000:
 		await physics_frame
 		if m.session.phase == MatchPhase.PLAYING and not did_play:
 			did_play = true
 			# Shorten the remaining playing time so the test ends fast.
 			m.session.phase_ends_tick = m.session.world.tick + 420
-			input.touch_move = Vector2(0.0, 1.0)   # joystick pushed forward (sprint)
-			input.set_touch_bit(PlayerCommand.Held.SPRINT, true)
-			input.press(PlayerCommand.Action.FIRE)
-			input.set_touch_bit(PlayerCommand.Held.FIRE, true)
-			m.touch._toggle_aim()
-			m.touch._toggle_crouch()
-			m.touch._add_look(Vector2(12.0, 0.0))
-			m.touch._update_joy(m.touch._joy_zone.size * 0.5 + Vector2(0.0, -80.0))
-			print("PLAY tick=%d player_pos=%s aim=%s crouch=%s" % [m.session.world.tick, str(pos_before), str(input.aim_held()), str((input.touch_held & PlayerCommand.Held.CROUCH) != 0)])
+			# Real touch events: the left finger pushes the floating stick to the
+			# top edge (sprint), another finger holds FIRE and drags (turn), and
+			# two more fingers tap AIM (scope) and CROUCH.
+			var hint: Vector2 = m.touch.stick_hint()
+			_touch(0, hint, true)
+			await process_frame
+			_drag(0, hint + Vector2(0.0, -m.touch.joystick_radius_px()), Vector2(0.0, -90.0))
+			await process_frame
+			var fire_pos: Vector2 = m.touch.button_center("fire")
+			_touch(1, fire_pos, true)
+			await process_frame
+			_drag(1, fire_pos + Vector2(24.0, 0.0), Vector2(24.0, 0.0))
+			await process_frame
+			_touch(2, m.touch.button_center("aim"), true)
+			await process_frame
+			_touch(2, m.touch.button_center("aim"), false)
+			await process_frame
+			_touch(3, m.touch.button_center("crouch"), true)
+			await process_frame
+			_touch(3, m.touch.button_center("crouch"), false)
+			await process_frame
+			play_ok = input.touch_move.y > 0.95 and (input.touch_held & PlayerCommand.Held.SPRINT) != 0 \
+					and (input.touch_held & PlayerCommand.Held.FIRE) != 0 and input.aim_held() \
+					and (input.touch_held & PlayerCommand.Held.CROUCH) != 0 and m.touch.finger_count() == 2
+			print("PLAY tick=%d player_pos=%s move=%s sprint=%s fire=%s aim=%s crouch=%s fingers=%d" % [m.session.world.tick, str(pos_before), str(input.touch_move), str((input.touch_held & PlayerCommand.Held.SPRINT) != 0), str((input.touch_held & PlayerCommand.Held.FIRE) != 0), str(input.aim_held()), str((input.touch_held & PlayerCommand.Held.CROUCH) != 0), m.touch.finger_count()])
 		if did_play and not jumped and m.session.world.tick % 40 == 0:
 			input.press(PlayerCommand.Action.JUMP)
 			input.press(PlayerCommand.Action.RELOAD)
@@ -63,7 +85,7 @@ func _run() -> void:
 			input.press(PlayerCommand.Action.SWITCH)
 	print("AFTER_PLAY tick=%d finished=%s results_visible=%s player_pos=%s health=%.0f alive=%s" % [m.session.world.tick, m._finished, m.hud._results.visible, str(me.state.position), me.state.health, me.state.alive])
 	print("TEAM_SCORES=%s" % str(m.session.results.get("team_scores", [])))
-	var ok: bool = m._finished and m.hud._results.visible and m.session.results.get("team_scores", []).size() == 2 and m.touch != null
+	var ok: bool = m._finished and m.hud._results.visible and m.session.results.get("team_scores", []).size() == 2 and m.touch != null and play_ok
 	# Back to the menu through the results button handler.
 	m._on_menu()
 	await process_frame
@@ -71,3 +93,19 @@ func _run() -> void:
 	print("BACK_TO_MENU=%s" % current_scene.get_script().resource_path)
 	print("SCENE_CHECK %s" % ("PASS" if ok else "FAIL"))
 	quit(0 if ok else 1)
+
+
+func _touch(index: int, pos: Vector2, pressed: bool) -> void:
+	var ev := InputEventScreenTouch.new()
+	ev.index = index
+	ev.position = pos
+	ev.pressed = pressed
+	root.push_input(ev)
+
+
+func _drag(index: int, pos: Vector2, relative: Vector2) -> void:
+	var ev := InputEventScreenDrag.new()
+	ev.index = index
+	ev.position = pos
+	ev.relative = relative
+	root.push_input(ev)

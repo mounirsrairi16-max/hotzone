@@ -9,6 +9,7 @@ const Stance := PlayerSimState.Stance
 const Held := PlayerCommand.Held
 
 static var _probe_shapes: Dictionary = {}
+static var _probe_query: PhysicsShapeQueryParameters3D = null
 
 
 static func step(p: SimPlayer, cmd: PlayerCommand, executed: int) -> void:
@@ -165,8 +166,9 @@ static func _fits(p: SimPlayer, feet: Vector3, height: float) -> bool:
 		shape.radius = p.config.capsule_radius - 0.02
 		shape.height = height
 		_probe_shapes[height] = shape
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = shape
-	q.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, height * 0.5 + 0.02, 0.0))
-	q.collision_mask = Sim.LAYER_WORLD
-	return p.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+	if _probe_query == null:
+		_probe_query = PhysicsShapeQueryParameters3D.new()
+		_probe_query.collision_mask = Sim.LAYER_WORLD
+	_probe_query.shape = shape
+	_probe_query.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, height * 0.5 + 0.02, 0.0))
+	return p.get_world_3d().direct_space_state.intersect_shape(_probe_query, 1).is_empty()

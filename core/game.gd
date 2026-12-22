@@ -6,10 +6,21 @@ signal language_changed
 
 const SAVE_PATH := "user://hotzone.cfg"
 const DEFAULT_OPTS := {"team_size": 2, "minutes": 5, "primary": 0, "difficulty": 1, "map": "outpost"}
+## Touch control settings, saved on the device. `layout` (button positions and
+## sizes) is added by TouchControls when the player edits it.
+const TOUCH_DEFAULTS := {
+	"sensitivity": 1.0, "ads_sensitivity": 1.0, "fire_sensitivity": 1.0,
+	"auto_sprint": true, "aim_assist": true,
+	"gyro": false, "gyro_sensitivity": 1.0, "gyro_scope_only": false,
+	"gyro_invert_h": false, "gyro_invert_v": false,
+	"ads_hold": false, "fixed_stick": false, "left_handed": false,
+	"opacity": 0.92,
+}
 const FONT_PATH := "res://assets/fonts/Cairo.ttf"
 
 var language: String = "ar"
 var opts: Dictionary = DEFAULT_OPTS.duplicate()
+var touch: Dictionary = TOUCH_DEFAULTS.duplicate()
 ## What the match scene should start (filled by the menu, read by the match).
 var pending: Dictionary = {}
 
@@ -36,6 +47,15 @@ const STRINGS := {
 		"COL_NAME": "Name", "COL_KILLS": "Kills", "COL_DEATHS": "Deaths", "COL_ASSISTS": "Assists",
 		"BTN_FIRE": "FIRE", "BTN_AIM": "AIM", "BTN_JUMP": "JUMP", "BTN_CROUCH": "CROUCH",
 		"BTN_RELOAD": "RELOAD", "BTN_SWITCH": "SWAP", "BTN_GRENADE": "NADE", "BTN_KNIFE": "KNIFE",
+		"TOUCH_SETTINGS": "Touch controls", "TOUCH_SENS": "Sensitivity", "TOUCH_AUTO_SPRINT": "Auto sprint",
+		"TOUCH_ASSIST": "Aim assist", "TOUCH_EDIT": "Edit button layout", "TOUCH_RESET": "Reset layout",
+		"TOUCH_GYRO": "Gyroscope aim", "TOUCH_GYRO_SENS": "Gyro sensitivity",
+		"TOUCH_ADS_SENS": "ADS sensitivity", "TOUCH_FIRE_SENS": "Firing sensitivity", "TOUCH_OPACITY": "Opacity",
+		"TOUCH_GYRO_SCOPE": "Gyro only when aiming", "TOUCH_GYRO_INV_H": "Invert gyro horizontal",
+		"TOUCH_GYRO_INV_V": "Invert gyro vertical", "TOUCH_ADS_HOLD": "Hold to aim (ADS)",
+		"TOUCH_LEFT_HANDED": "Left-handed layout", "TOUCH_FIXED_STICK": "Fixed joystick",
+		"TOUCH_DONE": "Done", "TOUCH_ON": "On", "TOUCH_OFF": "Off",
+		"TOUCH_EDIT_HINT": "Drag any button to move it. Select a button, then use − and + to resize it. The second row sets button opacity.",
 		"HUD_SCORE": "%d : %d", "LOADING": "Loading...",
 	},
 	"ar": {
@@ -58,6 +78,15 @@ const STRINGS := {
 		"COL_NAME": "الاسم", "COL_KILLS": "قتلات", "COL_DEATHS": "وفيات", "COL_ASSISTS": "مساعدات",
 		"BTN_FIRE": "إطلاق", "BTN_AIM": "تصويب", "BTN_JUMP": "قفز", "BTN_CROUCH": "انحناء",
 		"BTN_RELOAD": "تلقيم", "BTN_SWITCH": "تبديل", "BTN_GRENADE": "قنبلة", "BTN_KNIFE": "سكين",
+		"TOUCH_SETTINGS": "التحكم باللمس", "TOUCH_SENS": "الحساسية", "TOUCH_AUTO_SPRINT": "الجري التلقائي",
+		"TOUCH_ASSIST": "مساعدة التصويب", "TOUCH_EDIT": "تعديل أماكن الأزرار", "TOUCH_RESET": "إعادة ضبط الأزرار",
+		"TOUCH_GYRO": "التصويب بالجايروسكوب", "TOUCH_GYRO_SENS": "حساسية الجايروسكوب",
+		"TOUCH_ADS_SENS": "حساسية التصويب", "TOUCH_FIRE_SENS": "حساسية الإطلاق", "TOUCH_OPACITY": "الشفافية",
+		"TOUCH_GYRO_SCOPE": "الجايروسكوب عند التصويب", "TOUCH_GYRO_INV_H": "عكس الجايرو الأفقي",
+		"TOUCH_GYRO_INV_V": "عكس الجايرو العمودي", "TOUCH_ADS_HOLD": "الإمساك للتصويب",
+		"TOUCH_LEFT_HANDED": "وضع اليد اليسرى", "TOUCH_FIXED_STICK": "عصا حركة ثابتة",
+		"TOUCH_DONE": "تم", "TOUCH_ON": "مفعّل", "TOUCH_OFF": "متوقف",
+		"TOUCH_EDIT_HINT": "اسحب أي زر لتغيير مكانه. اختر زرًا ثم استخدم − و + لتغيير حجمه، والصف الثاني لتغيير شفافية الأزرار.",
 		"HUD_SCORE": "%d : %d", "LOADING": "جاري التحميل...",
 	},
 }
@@ -111,11 +140,18 @@ func take_match() -> Dictionary:
 	return cfg
 
 
+## Changes one touch control setting and saves it.
+func set_touch(key: String, value: Variant) -> void:
+	touch[key] = value
+	save()
+
+
 func save() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("ui", "language", language)
 	for k in opts:
 		cf.set_value("opts", k, opts[k])
+	cf.set_value("touch", "settings", JSON.stringify(touch))
 	cf.save(SAVE_PATH)
 
 
@@ -128,4 +164,13 @@ func _load() -> void:
 		var v: Variant = cf.get_value("opts", k, DEFAULT_OPTS[k])
 		if typeof(v) == typeof(DEFAULT_OPTS[k]):
 			opts[k] = v
+	var raw: Variant = cf.get_value("touch", "settings", "")
+	if raw is String and not (raw as String).is_empty():
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			for k in TOUCH_DEFAULTS:
+				if parsed.has(k) and typeof(parsed[k]) == typeof(TOUCH_DEFAULTS[k]):
+					touch[k] = parsed[k]
+			if parsed.get("layout") is Dictionary:
+				touch["layout"] = parsed["layout"]
 	TranslationServer.set_locale(language)

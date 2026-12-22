@@ -30,8 +30,9 @@ func setup(id: int, gen: int, movement: MovementConfig, weapons: Array[WeaponDat
 	entity_gen = gen
 	config = movement
 	loadout = weapons
+	# Movement collides with the world and with the other fighters' capsules.
 	collision_layer = Sim.LAYER_PLAYER
-	collision_mask = Sim.LAYER_WORLD
+	collision_mask = Sim.LAYER_WORLD | Sim.LAYER_PLAYER
 	_shape.radius = config.capsule_radius
 	_shape_node.shape = _shape
 	add_child(_shape_node)
@@ -47,6 +48,16 @@ func apply_stance_shape(stance: int) -> void:
 	_shape.height = h
 	_shape_node.position = Vector3(0.0, h * 0.5, 0.0)
 	_shape_stance = stance
+
+
+## Living fighters block movement with their capsule; dead bodies do not
+## (a corpse must not block a doorway or a shot or a grenade's path).
+func set_collidable(on: bool) -> void:
+	var layer := Sim.LAYER_PLAYER if on else 0
+	if collision_layer != layer:
+		collision_layer = layer
+	if _shape_node.disabled == on:
+		_shape_node.disabled = not on
 
 
 ## Puts the body exactly where `snapshot` says (reconciliation, PLAN §3.2).

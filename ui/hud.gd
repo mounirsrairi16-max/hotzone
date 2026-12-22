@@ -9,11 +9,14 @@ signal pause_pressed
 signal resume_pressed
 signal again_pressed
 signal menu_pressed
+signal edit_layout_pressed
 
 const FEED_SECONDS := 5.0
 const FEED_ROWS := 5
 
 var _input: InputAdapter
+var _touch: TouchControls
+var _touch_mode: bool = false
 var _root: Control
 var _crosshair: Control
 var _hit: Control
@@ -43,6 +46,23 @@ var _pause: Control
 var _board: Control
 var _board_grid: GridContainer
 var _board_title: Label
+var _touch_box: VBoxContainer
+var _sens_lbl: Label
+var _ads_lbl: Label
+var _fire_lbl: Label
+var _op_lbl: Label
+var _auto_btn: Button
+var _assist_btn: Button
+var _gyro_btn: Button
+var _gyro_scope_btn: Button
+var _gyro_inv_h_btn: Button
+var _gyro_inv_v_btn: Button
+var _ads_hold_btn: Button
+var _left_btn: Button
+var _fixed_btn: Button
+var _gyro_lbl: Label
+var _pause_panel: PanelContainer
+var _feed_max_rows: int = FEED_ROWS
 
 
 ## Sniper scope: black mask around a square window with cross lines.
@@ -352,12 +372,12 @@ func _overlay_base() -> Array:
 	center.add_child(panel)
 	var margin := MarginContainer.new()
 	for m in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(m, 30)
+		margin.add_theme_constant_override(m, 20)
 	panel.add_child(margin)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 14)
 	margin.add_child(vbox)
-	return [layer, vbox]
+	return [layer, vbox, panel]
 
 
 func _build_results() -> void:
@@ -393,16 +413,19 @@ func _build_results() -> void:
 func _build_pause() -> void:
 	var parts := _overlay_base()
 	_pause = parts[0]
+	_pause_panel = parts[2]
 	var vbox: VBoxContainer = parts[1]
-	var title := _label(Game.t("PAUSED"), 56, Color.WHITE)
+	vbox.add_theme_constant_override("separation", 8)
+	var title := _label(Game.t("PAUSED"), 34, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(title)
-	var resume := _button(Game.t("RESUME"), Vector2(320, 62), 28, Color(0.2, 0.36, 0.24, 0.95))
+	var resume := _button(Game.t("RESUME"), Vector2(320, 46), 23, Color(0.2, 0.36, 0.24, 0.95))
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	vbox.add_child(resume)
-	var menu := _button(Game.t("MENU"), Vector2(320, 62), 28)
+	var menu := _button(Game.t("MENU"), Vector2(320, 46), 23)
 	menu.pressed.connect(func() -> void: menu_pressed.emit())
 	vbox.add_child(menu)
+	_build_touch_settings(vbox)
 	# Scoreboard: a separate small panel shown while Tab is held.
 	_board = Control.new()
 	_board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -433,15 +456,195 @@ func _build_pause() -> void:
 
 # --- Runtime API used by the match scene ---
 
+## Touch settings inside the pause panel (phones only), in two columns.
+## Left column: sensitivity, ADS sensitivity, firing sensitivity, gyro
+## sensitivity, opacity (− / +). Right column: auto sprint, aim assist,
+## gyroscope aim, gyro only when aiming, invert gyro horizontal / vertical,
+## hold to aim, left-handed layout, fixed joystick, the layout editor and a
+## layout reset.
+func _build_touch_settings(vbox: VBoxContainer) -> void:
+	_touch_box = VBoxContainer.new()
+	_touch_box.visible = false
+	_touch_box.add_theme_constant_override("separation", 6)
+	vbox.add_child(_touch_box)
+	var cap := _label(Game.t("TOUCH_SETTINGS"), 21, Color(0.85, 0.86, 0.82))
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_touch_box.add_child(cap)
+	var cols := HBoxContainer.new()
+	cols.alignment = BoxContainer.ALIGNMENT_CENTER
+	cols.add_theme_constant_override("separation", 18)
+	_touch_box.add_child(cols)
+	var sliders := VBoxContainer.new()
+	sliders.add_theme_constant_override("separation", 6)
+	cols.add_child(sliders)
+	var toggles := VBoxContainer.new()
+	toggles.add_theme_constant_override("separation", 3)
+	cols.add_child(toggles)
+	_sens_lbl = _slider_row(sliders, func(dir: int) -> void: _change_sens(dir))
+	_ads_lbl = _slider_row(sliders, func(dir: int) -> void: _change_ads_sens(dir))
+	_fire_lbl = _slider_row(sliders, func(dir: int) -> void: _change_fire_sens(dir))
+	_gyro_lbl = _slider_row(sliders, func(dir: int) -> void: _change_gyro_sens(dir))
+	_op_lbl = _slider_row(sliders, func(dir: int) -> void: _change_opacity(dir))
+	_auto_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_auto_sprint", "auto_sprint"))
+	_assist_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_aim_assist", "aim_assist"))
+	_gyro_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_gyro", "gyro"))
+	_gyro_scope_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_gyro_scope_only", "gyro_scope_only"))
+	_gyro_inv_h_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_gyro_invert_h", "gyro_invert_h"))
+	_gyro_inv_v_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_gyro_invert_v", "gyro_invert_v"))
+	_ads_hold_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_ads_hold", "ads_hold"))
+	_left_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_left_handed", "left_handed"))
+	_fixed_btn = _toggle_row(toggles, func() -> void: _toggle_touch("set_fixed_stick", "fixed_stick"))
+	var edit := _button(Game.t("TOUCH_EDIT"), Vector2(356, 38), 19, Color(0.18, 0.30, 0.46, 0.95))
+	edit.clip_text = true
+	edit.pressed.connect(func() -> void: edit_layout_pressed.emit())
+	toggles.add_child(edit)
+	var reset := _button(Game.t("TOUCH_RESET"), Vector2(356, 34), 18)
+	reset.clip_text = true
+	reset.pressed.connect(func() -> void:
+		if _touch != null:
+			_touch.reset_layout())
+	toggles.add_child(reset)
+
+
+func _slider_row(parent: VBoxContainer, on_step: Callable) -> Label:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	var minus := _button("−", Vector2(48, 38), 22)
+	minus.pressed.connect(func() -> void: on_step.call(-1))
+	row.add_child(minus)
+	var lbl := _label("", 19, Color(0.95, 0.95, 0.92))
+	lbl.custom_minimum_size.x = 246
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(lbl)
+	var plus := _button("+", Vector2(48, 38), 22)
+	plus.pressed.connect(func() -> void: on_step.call(1))
+	row.add_child(plus)
+	return lbl
+
+
+func _toggle_row(parent: VBoxContainer, on_press: Callable, height: int = 32) -> Button:
+	var b := _button("", Vector2(356, height), 18)
+	b.clip_text = true
+	b.pressed.connect(on_press)
+	parent.add_child(b)
+	return b
+
+
+func _toggle_touch(setter: String, getter: String) -> void:
+	if _touch == null:
+		return
+	_touch.call(setter, not bool(_touch.call(getter)))
+	refresh_touch_labels()
+
+
+func _change_sens(dir: int) -> void:
+	if _touch == null:
+		return
+	_touch.bump_sensitivity(dir)
+	refresh_touch_labels()
+
+
+func _change_ads_sens(dir: int) -> void:
+	if _touch == null:
+		return
+	_touch.bump_ads_sensitivity(dir)
+	refresh_touch_labels()
+
+
+func _change_fire_sens(dir: int) -> void:
+	if _touch == null:
+		return
+	_touch.bump_fire_sensitivity(dir)
+	refresh_touch_labels()
+
+
+func _change_gyro_sens(dir: int) -> void:
+	if _touch == null:
+		return
+	_touch.bump_gyro_sensitivity(dir)
+	refresh_touch_labels()
+
+
+func _change_opacity(dir: int) -> void:
+	if _touch == null:
+		return
+	_touch.bump_opacity(dir)
+	refresh_touch_labels()
+
+
+func refresh_touch_labels() -> void:
+	if _touch == null or _sens_lbl == null:
+		return
+	_sens_lbl.text = "%s: %d%%" % [Game.t("TOUCH_SENS"), roundi(_touch.sensitivity() * 100.0)]
+	_ads_lbl.text = "%s: %d%%" % [Game.t("TOUCH_ADS_SENS"), roundi(_touch.ads_sensitivity() * 100.0)]
+	_fire_lbl.text = "%s: %d%%" % [Game.t("TOUCH_FIRE_SENS"), roundi(_touch.fire_sensitivity() * 100.0)]
+	_gyro_lbl.text = "%s: %d%%" % [Game.t("TOUCH_GYRO_SENS"), roundi(_touch.gyro_sensitivity() * 100.0)]
+	_op_lbl.text = "%s: %d%%" % [Game.t("TOUCH_OPACITY"), roundi(_touch.opacity() * 100.0)]
+	var rows := [
+		[_auto_btn, "TOUCH_AUTO_SPRINT", _touch.auto_sprint()],
+		[_assist_btn, "TOUCH_ASSIST", _touch.aim_assist()],
+		[_gyro_btn, "TOUCH_GYRO", _touch.gyro()],
+		[_gyro_scope_btn, "TOUCH_GYRO_SCOPE", _touch.gyro_scope_only()],
+		[_gyro_inv_h_btn, "TOUCH_GYRO_INV_H", _touch.gyro_invert_h()],
+		[_gyro_inv_v_btn, "TOUCH_GYRO_INV_V", _touch.gyro_invert_v()],
+		[_ads_hold_btn, "TOUCH_ADS_HOLD", _touch.ads_hold()],
+		[_left_btn, "TOUCH_LEFT_HANDED", _touch.left_handed()],
+		[_fixed_btn, "TOUCH_FIXED_STICK", _touch.fixed_stick()],
+	]
+	for r: Array in rows:
+		(r[0] as Button).text = "%s: %s" % [Game.t(str(r[1])), Game.t("TOUCH_ON" if bool(r[2]) else "TOUCH_OFF")]
+
+
+func bind_touch(touch: TouchControls) -> void:
+	_touch = touch
+	refresh_touch_labels()
+
+
+## True when this touch belongs to a HUD control (the pause button): the
+## touch layer lets it pass through instead of using it as look or fire.
+func touch_blocks(pos: Vector2) -> bool:
+	return _pause_btn.visible and _pause_btn.get_global_rect().grow(10.0).has_point(pos)
+
+
+## Index of the weapon chip under `pos`, or -1.
+func slot_at(pos: Vector2) -> int:
+	for i in _slot_btns.size():
+		var b := _slot_btns[i]
+		if b.visible and b.get_global_rect().grow(8.0).has_point(pos):
+			return i
+	return -1
+
+
 func bind_input(input: InputAdapter) -> void:
 	_input = input
 
 
 func set_touch_mode(on: bool) -> void:
+	_touch_mode = on
 	if _input == null:
 		return
 	for i in _slot_btns.size():
 		_slot_btns[i].set_meta("touch", on)
+	_feed_max_rows = 3 if on else FEED_ROWS
+	# Keep the health and ammo readouts clear of the thumbs and the buttons.
+	_health_lbl.offset_top = -436.0 if on else -378.0
+	_health_lbl.offset_bottom = -398.0 if on else -340.0
+	_health_bar.offset_top = -396.0 if on else -338.0
+	_health_bar.offset_bottom = -374.0 if on else -316.0
+	_ammo_lbl.offset_top = -548.0 if on else -412.0
+	_ammo_lbl.offset_bottom = -496.0 if on else -356.0
+	_weapon_lbl.offset_top = -492.0 if on else -354.0
+	_weapon_lbl.offset_bottom = -466.0 if on else -328.0
+	if on:
+		# A larger pause target for a thumb.
+		_pause_btn.offset_left = -96.0
+		_pause_btn.offset_top = 12.0
+		_pause_btn.offset_bottom = 84.0
+		_pause_btn.add_theme_font_size_override("font_size", 30)
+	refresh_touch_labels()
 
 
 func set_top(phase: int, secs_left: int, blue: int, red: int, total_secs: int) -> void:
@@ -536,7 +739,7 @@ func add_kill(killer_name: String, killer_team: int, weapon: WeaponData, victim_
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_kill_feed.add_child(l)
 	_kill_rows.append({"label": l, "until": Time.get_ticks_msec() + int(FEED_SECONDS * 1000.0)})
-	while _kill_rows.size() > FEED_ROWS:
+	while _kill_rows.size() > _feed_max_rows:
 		var old: Dictionary = _kill_rows.pop_front()
 		(old.label as Label).queue_free()
 
@@ -585,8 +788,10 @@ func show_pause(paused: bool) -> void:
 	if paused:
 		_board.visible = false
 		_crosshair.visible = false
+		refresh_touch_labels()
 	else:
 		_crosshair.visible = not _scope.visible
+	_touch_box.visible = paused and _touch_mode
 
 
 func show_results(results: Dictionary) -> void:

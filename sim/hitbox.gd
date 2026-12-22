@@ -90,6 +90,14 @@ static func ray_sphere(ro: Vector3, rd: Vector3, c: Vector3, r: float) -> float:
 	return t if t >= 0.0 else INF
 
 
+## Centres of the body parts (head, torso, legs): blast exposure samples.
+static func part_centers(feet: Vector3, stance: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for shape in SHAPES[stance]:
+		out.append(feet + Vector3(0.0, (shape[1] + shape[2]) * 0.5, 0.0))
+	return out
+
+
 ## Centre of mass used for splash damage and visibility checks.
 static func center(feet: Vector3, stance: int) -> Vector3:
 	var torso: Array = SHAPES[stance][1]

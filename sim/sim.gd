@@ -6,8 +6,11 @@ extends RefCounted
 const TICK_RATE := 60
 const TICK_DT := 1.0 / 60.0
 
-## Physics layers. Player bodies only collide with the world, so players pass
-## through each other and replays depend only on the local player (PLAN §3.2).
+## Physics layers. World geometry is layer 1 (the maps' `-col` bodies).
+## Fighters are layer 2 capsules: movement collides with both layers, so
+## fighters block each other with real capsule collisions. Map queries,
+## navmesh baking, line-of-sight rays and projectiles' cover tests only look
+## at LAYER_WORLD; bullets use the analytic hitboxes (Hitbox), not bodies.
 const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 ## Jump pad trigger zones (JumpPads): only queried, never collided with.

@@ -99,6 +99,8 @@ class Projectile:
 	var position := Vector3.ZERO
 	var velocity := Vector3.ZERO
 	var age: int = 0
+	## A grenade that has stopped bouncing and lies still (no more casts).
+	var resting: bool = false
 
 	func id() -> String:
 		return "%d:%d:%d" % [owner_id, owner_gen, action_seq]
@@ -260,13 +262,14 @@ func step(commands: Dictionary, stalled: Dictionary = {}) -> void:
 	tick += 1
 
 
-## Player collision: two living players closer than their radii (and
-## overlapping in height) are pushed apart horizontally, mostly the one
-## moving into the other (half each when neither is), through
-## the world collision, and lose the velocity that pushed them together, so
-## walking into someone stops you. In id order, twice, so a crowd settles.
-## Clients don't predict it (they don't simulate other players): bumping
-## someone gives a small, smoothed correction.
+## Player collision (PLAN §2.2). Living fighters block each other through
+## the physics engine: every body's capsule collides with the others'
+## (SimPlayer.collision_mask), so a player cannot walk, jump or fall through
+## another fighter, can land on one, and slides around one the way a real
+## body would. This function is the safety net for residual overlap (crouching
+## or spawning into someone, or a body moved by a teleport): overlapping
+## capsules are pushed apart along the shortest way and lose the speed that
+## pushed them together. In id order, twice, so a crowd settles.
 func _separate_players(ids: Array) -> void:
 	for sweep in 2:
 		for i in ids.size():
@@ -497,6 +500,28 @@ func _rewind_tick(p: SimPlayer) -> float:
 	return clampf(p.last_command.view_tick, float(tick - HitboxHistory.MAX_REWIND_TICKS), float(tick - 1))
 
 
+## Projectiles are swept spheres: each step the sphere is moved with a shape
+## cast against the world and the living bodies, so a fast rocket or a
+## bouncing grenade cannot pass through a thin wall, a rail or a fighter
+## between two ticks.
+const ROCKET_RADIUS := 0.07
+const GRENADE_RADIUS := 0.05
+## Most contacts a grenade may make in one tick (corner → wall → floor).
+const SWEEP_STEPS := 4
+## Grenade surface model: share of the sideways (tangent) speed kept per
+## bounce, the normal speed under which it stops bouncing (it rolls and
+## settles instead), the rolling drag (1/s) and the speed under which it lies
+## still. Grenades never bounce perfectly: the normal speed is reversed and
+## scaled by the weapon's `bounce`.
+const GRENADE_TANGENT_KEEP := 0.82
+const GRENADE_SETTLE_NORMAL_SPEED := 0.9
+const GRENADE_ROLL_DRAG := 3.0
+const GRENADE_REST_SPEED := 0.12
+const GRENADE_GROUND_UP := 0.55
+
+static var _sphere_shapes: Dictionary = {}
+
+
 func _step_projectiles() -> void:
 	var remaining: Array[Projectile] = []
 	for proj in projectiles:
@@ -507,28 +532,19 @@ func _step_projectiles() -> void:
 				remaining.append(proj)
 			continue
 		var from := proj.position
-		var to := from + proj.velocity * Sim.TICK_DT
-		var seg := to - from
-		var seg_len := seg.length()
-		var dir := seg / seg_len
-		var world_hit := _ray(from, to)
-		var max_dist := seg_len
-		if not world_hit.is_empty():
-			max_dist = from.distance_to(world_hit.position)
-		var direct: SimPlayer = null
-		var best: Hitbox.Hit = null
-		for other: SimPlayer in players.values():
-			if other.net_id == proj.owner_id or not other.state.alive or not _can_hurt(proj.owner_id, other):
-				continue
-			var hit := Hitbox.intersect(other.state.position, other.state.stance, from, dir, max_dist)
-			if hit != null and (best == null or hit.distance < best.distance):
-				best = hit
-				direct = other
-		if direct != null:
-			_explode(proj, from + dir * best.distance, direct)
-		elif not world_hit.is_empty():
-			_explode(proj, world_hit.position + world_hit.normal * 0.05, null)
-		elif proj.age >= proj.weapon.projectile_lifetime_ticks:
+		var motion := proj.velocity * Sim.TICK_DT
+		# Rockets: sweep the warhead; the first thing it touches explodes it.
+		# Teammates (with friendly fire off) and the shooter are not touched.
+		var hit := _sweep_sphere(from, motion, ROCKET_RADIUS, Sim.LAYER_WORLD | Sim.LAYER_PLAYER,
+				_projectile_exclude(proj, true))
+		if not hit.is_empty():
+			var col: Variant = hit.collider
+			var direct: SimPlayer = col if col is SimPlayer else null
+			var at: Vector3 = hit.point if direct != null else hit.point + hit.normal * 0.05
+			_explode(proj, at, direct)
+			continue
+		var to := from + motion
+		if proj.age >= w.projectile_lifetime_ticks:
 			_explode(proj, to, null)
 		else:
 			proj.position = to
@@ -536,27 +552,112 @@ func _step_projectiles() -> void:
 	projectiles = remaining
 
 
-## Grenades: gravity, bounces off the world, explode when the fuse runs out.
+## Bodies a projectile ignores: the shooter always (the grenade leaves from
+## its eyes, inside its own capsule); with `hurtful_only`, also every fighter
+## it cannot hurt (teammates with friendly fire off), so rockets pass through
+## them and still hit the enemy behind.
+func _projectile_exclude(proj: Projectile, hurtful_only: bool) -> Array[RID]:
+	var out: Array[RID] = []
+	var owner_p: SimPlayer = players.get(proj.owner_id)
+	if owner_p != null:
+		out.append(owner_p.get_rid())
+	if hurtful_only:
+		for other: SimPlayer in players.values():
+			if other != owner_p and other.state.alive and not _can_hurt(proj.owner_id, other):
+				out.append(other.get_rid())
+	return out
+
+
+## Sweeps a sphere from `from` by `motion`. Returns {} when it reaches the
+## end of the motion without touching anything; otherwise the first contact:
+## {position: sphere centre at contact, point: contact point, normal, collider,
+## fraction: share of the motion used before the contact}.
+func _sweep_sphere(from: Vector3, motion: Vector3, radius: float, mask: int, exclude: Array[RID]) -> Dictionary:
+	var shape: SphereShape3D = _sphere_shapes.get(radius)
+	if shape == null:
+		shape = SphereShape3D.new()
+		shape.radius = radius
+		_sphere_shapes[radius] = shape
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = mask
+	q.exclude = exclude
+	q.margin = 0.0
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = motion
+	var fractions := space.cast_motion(q)
+	if fractions.size() < 2 or fractions[1] >= 1.0:
+		return {}
+	var unsafe := clampf(fractions[1], 0.0, 1.0)
+	var at := from + motion * unsafe
+	q.transform = Transform3D(Basis.IDENTITY, at)
+	q.motion = Vector3.ZERO
+	var info := space.get_rest_info(q)
+	if info.is_empty():
+		return {}
+	var col: Variant = null
+	var cid := int(info.get("collider_id", 0))
+	if cid != 0:
+		col = instance_from_id(cid)
+	return {"position": at, "point": info.point, "normal": info.normal, "collider": col, "fraction": unsafe}
+
+
+## Grenades: gravity, swept-sphere bounces, rolling and settling, explode
+## when the fuse runs out. A bounce reflects only the normal speed (scaled by
+## the weapon's `bounce`) and keeps most of the sideways speed (friction); on
+## the ground a slow grenade stops bouncing, rolls with drag and lies still.
 ## Returns false once exploded.
 func _step_thrown(proj: Projectile) -> bool:
 	var w := proj.weapon
 	if proj.age >= w.fuse_ticks:
 		_explode(proj, proj.position, null)
 		return false
-	proj.velocity.y -= w.gravity * Sim.TICK_DT
-	var to := proj.position + proj.velocity * Sim.TICK_DT
-	var hit := _ray(proj.position, to)
-	if hit.is_empty():
-		proj.position = to
+	if proj.resting:
 		return true
-	var n: Vector3 = hit.normal
-	proj.position = hit.position + n * 0.05
-	proj.velocity = proj.velocity.bounce(n) * w.bounce
-	if n.y > 0.7 and proj.velocity.length() < 1.0:
-		proj.velocity = Vector3.ZERO  # at rest on the floor
+	var exclude := _projectile_exclude(proj, false)
+	var time_left := Sim.TICK_DT
+	for step in SWEEP_STEPS:
+		if time_left <= 0.00001 or proj.resting:
+			break
+		proj.velocity.y -= w.gravity * time_left
+		var motion := proj.velocity * time_left
+		var hit := _sweep_sphere(proj.position, motion, GRENADE_RADIUS, Sim.LAYER_WORLD | Sim.LAYER_PLAYER, exclude)
+		if hit.is_empty():
+			proj.position += motion
+			break
+		var n: Vector3 = hit.normal
+		if n.length_squared() < 0.25:
+			# Degenerate contact (started inside something): push back along the travel.
+			n = -proj.velocity.normalized() if proj.velocity.length_squared() > 1e-6 else Vector3.UP
+		# `hit.position` is the sphere centre at contact; back off 2 mm so the
+		# next cast does not start inside the surface.
+		proj.position = hit.position + n * 0.002
+		time_left *= 1.0 - clampf(hit.fraction, 0.0, 1.0)
+		var v: Vector3 = proj.velocity
+		var vn := v.dot(n)
+		if vn >= 0.0:
+			break  # already moving away from the surface
+		var tangent := (v - n * vn) * GRENADE_TANGENT_KEEP
+		var out_n := -vn * w.bounce
+		if n.y > GRENADE_GROUND_UP and out_n < GRENADE_SETTLE_NORMAL_SPEED:
+			# Too slow to leave the ground again: it rolls, losing speed.
+			tangent *= exp(-GRENADE_ROLL_DRAG * time_left)
+			proj.velocity = tangent
+			if tangent.length() < GRENADE_REST_SPEED:
+				proj.velocity = Vector3.ZERO
+				proj.resting = true
+		else:
+			proj.velocity = tangent + n * out_n
 	return true
 
 
+## Blast damage: a body only takes it through the parts of it the explosion
+## can reach. The head, torso and legs hitbox centres are sampled; the
+## nearest one with a clear line to the blast gives the distance for the
+## falloff, so a wall that covers the chest but not the head still lets the
+## blast through at the head's distance, and a body fully behind cover takes
+## nothing.
 func _explode(proj: Projectile, at: Vector3, direct: SimPlayer) -> void:
 	var w := proj.weapon
 	_emit("x:" + proj.id(), "explosion", {"position": at, "owner": proj.owner_id, "weapon": w.id})
@@ -568,9 +669,12 @@ func _explode(proj: Projectile, at: Vector3, direct: SimPlayer) -> void:
 		var p: SimPlayer = players[id]
 		if p == direct or not p.state.alive or not _can_hurt(proj.owner_id, p):
 			continue
-		var c := Hitbox.center(p.state.position, p.state.stance)
-		var d := at.distance_to(c)
-		if d >= w.splash_radius or not _ray(at, c).is_empty():
+		var d := INF
+		for part in Hitbox.part_centers(p.state.position, p.state.stance):
+			var part_d: float = at.distance_to(part)
+			if part_d < d and part_d < w.splash_radius and _ray(at, part).is_empty():
+				d = part_d
+		if d >= w.splash_radius:
 			continue
 		var amount := w.splash_damage * (1.0 - d / w.splash_radius)
 		if p.net_id == proj.owner_id:
@@ -605,6 +709,7 @@ func _kill(victim: SimPlayer, attacker_id: int, w: WeaponData, headshot: bool) -
 	s.alive = false
 	s.move_state = PlayerSimState.Move.DEAD
 	s.velocity = Vector3.ZERO
+	victim.set_collidable(false)
 	s.respawn_tick = tick + respawn_ticks
 	_recent_deaths.append([s.position, tick])
 	# Death attribution (PLAN §2.4): 1. an enemy's weapon → that enemy;
@@ -907,6 +1012,7 @@ func _spawn(p: SimPlayer) -> void:
 	if p.is_bot:
 		s.grenades = 0  # bots play with one weapon and carry no grenades
 	p.apply_stance_shape(s.stance)
+	p.set_collidable(true)
 	p.global_position = s.position
 	_emit("s:%d:%d" % [p.net_id, s.life_gen], "spawn", {"player": p.net_id, "position": s.position, "yaw": s.yaw})
 
