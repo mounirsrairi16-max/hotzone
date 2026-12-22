@@ -11,6 +11,10 @@ on:
         description: "Optional: comma-separated URL(s) (tmpfiles.org page or direct link) of a zip with files to overlay on the project before the build. Applied, committed and pushed to the branch by the workflow."
         required: false
         default: ""
+      patch_msg:
+        description: "Optional: commit message for the patch overlay commit."
+        required: false
+        default: "Apply file overlay patch"
 
 permissions:
   contents: write
@@ -103,6 +107,7 @@ jobs:
       - name: Apply patch overlay (optional)
         env:
           PATCH_URL: ${{ github.event.inputs.patch_url }}
+          PATCH_MSG: ${{ github.event.inputs.patch_msg }}
         run: |
           set -euo pipefail
           if [ -z "$PATCH_URL" ]; then
@@ -136,7 +141,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Weapons: replace models with CC0 pack weapons (AK-47, MP5, M14, M700, 1911, Shotgun, Suomi KP, Lever Action, Frag Grenade)" || true
+          git commit -m "${PATCH_MSG:-Apply file overlay patch}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}" || echo "::warning::Could not push the patch to the repository; the APK is still built from the patched files."
 
       - name: Prepare Android build files
