@@ -41,17 +41,24 @@ func _init() -> void:
 	var bones := 0
 	if skels.size() > 0:
 		bones = (skels[0] as Skeleton3D).get_bone_count()
-	var name_res: int = (skels[0] as Skeleton3D).find_bone("hand_r") if skels.size() > 0 else -1
+	var sk: Skeleton3D = skels[0] as Skeleton3D if skels.size() > 0 else null
+	var name_res: int = sk.find_bone("hand_r") if sk != null else -1
+	var wr: int = sk.find_bone("weapon_r") if sk != null else -1
+	var ikl: int = sk.find_bone("ik_hand_l") if sk != null else -1
+	var wr_parent: int = sk.get_bone_parent(wr) if wr >= 0 else -1
+	var ikl_parent: int = sk.get_bone_parent(ikl) if ikl >= 0 else -1
 	var checks := [
-		["skeleton has bones", bones >= 40],
+		["skeleton has 55 bones", bones == 55],
 		["hand_r bone present", name_res >= 0],
+		["weapon_r bone under hand_r", wr >= 0 and sk.get_bone_name(wr_parent) == "hand_r"],
+		["ik_hand_l bone under hand_l", ikl >= 0 and sk.get_bone_name(ikl_parent) == "hand_l"],
 		["single skinned mesh", meshes.size() == 1],
 		["triangles under 55000", total_tris > 0 and total_tris <= 55000],
 		["material count under 20", mats.size() <= 20],
 		["has UVs", has_uv],
 		["has normals", has_normals],
 		["has skin weights", has_bones],
-		["height 1.9-2.1 m (with helmet)", aabb.size.y > 1.9 and aabb.size.y < 2.1],
+		["height 1.78-1.82 m (with helmet)", aabb.size.y > 1.78 and aabb.size.y < 1.82],
 		["feet at origin", absf(aabb.position.y) < 0.05],
 	]
 	print("CHARACTER_CHECK glb bounds=", aabb, " size=", aabb.size)

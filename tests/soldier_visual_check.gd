@@ -36,7 +36,7 @@ func _run() -> void:
 		for s in _mi.mesh.get_surface_count():
 			var idx = _mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX]
 			tris += idx.size() / 3 if idx != null else 0
-	_check("rig bound (53 bones)", _v._has_rig and _sk != null and _sk.get_bone_count() == 53)
+	_check("rig bound (55 bones)", _v._has_rig and _sk != null and _sk.get_bone_count() == 55)
 	_build_probes()
 	print("   probes=%d rest min_y=%.4f" % [_probes.size(), _mesh_min_y()])
 	_check("mesh loads (>= 40k tris)", _mi != null and tris >= 40000)
@@ -228,7 +228,7 @@ func _dump(label: String) -> void:
 		var m: Transform3D = _sk.get_bone_global_pose(i) * _sk.get_bone_global_rest(i).affine_inverse()
 		var b := m.basis
 		var o := m.origin
-		mats[_sk.get_bone_name(i)] = [b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z, o.x, o.y, o.z]
+		mats[_sk.get_bone_name(i)] = [b.x.x, b.x.y, b.z.x, b.y.x, b.y.y, b.z.y, b.z.x, b.z.y, b.z.z, o.x, o.y, o.z]
 	_dumps.append({"label": label, "phase": _v._phase, "move": _v._move_blend, "crouch": _v._crouch_blend,
 			"mats": mats})
 
