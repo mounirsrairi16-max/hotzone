@@ -143,9 +143,10 @@ jobs:
         run: |
           set -euo pipefail
           cp ci/export_presets.cfg export_presets.cfg
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
-            -keystore debug.keystore -storepass android \
-            -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          # Fixed debug keystore (same signing key for every build) so a new APK
+          # can be installed over the previous one without uninstalling the game.
+          base64 -d ci/debug.keystore.b64 > debug.keystore
+          ls -l debug.keystore
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
@@ -170,6 +171,7 @@ jobs:
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/HOTZONE.apk
           ls -lh build/HOTZONE.apk
+          keytool -printcert -jarfile build/HOTZONE.apk | grep -m1 'SHA256:'
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
