@@ -15,6 +15,8 @@ var pitch: float = 0.0
 var move_state: Move = Move.AIR
 var stance: Stance = Stance.STAND
 var sprinting: bool = false
+## Aim held this tick (drives the U_*_AIM animation layer).
+var aiming: bool = false
 var floor_normal := Vector3.UP
 var ticks_since_floor: int = 0
 var jump_buffer_ticks: int = 0
@@ -35,6 +37,8 @@ var alive: bool = true
 var respawn_tick: int = 0
 var spawn_protection_ticks: int = 0
 var life_gen: int = 0
+## The killing blow was a headshot (picks F_DEATH_HEAD).
+var headshot_death: bool = false
 var discontinuity_gen: int = 0
 
 # Weapons: each slot holds a Weapons.ALL index, so pickups can change it.
@@ -131,6 +135,7 @@ func copy() -> PlayerSimState:
 	s.move_state = move_state
 	s.stance = stance
 	s.sprinting = sprinting
+	s.aiming = aiming
 	s.floor_normal = floor_normal
 	s.ticks_since_floor = ticks_since_floor
 	s.jump_buffer_ticks = jump_buffer_ticks
@@ -147,6 +152,7 @@ func copy() -> PlayerSimState:
 	s.respawn_tick = respawn_tick
 	s.spawn_protection_ticks = spawn_protection_ticks
 	s.life_gen = life_gen
+	s.headshot_death = headshot_death
 	s.discontinuity_gen = discontinuity_gen
 	s.action_seq = action_seq
 	s.weapon_slot = weapon_slot

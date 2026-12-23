@@ -90,31 +90,36 @@ def _walk_dir(rig, d):
 
 
 def _sprint_dir(rig, d):
+    """Diagonal run (FL / FR): same stride as L_SPRINT_F (see hz_anim_clips.py) with
+    the foot path turned to the travel direction, the torso rolled into the travel
+    side and the hips rotated so the runner leans and cuts instead of shuffling."""
     N = 18
     fw = -d.y
-    cyc = FootCycle(N / 30.0, 6.2, stance=0.22, hs=0.04, to=0.12, theta_hs=-0.10, theta_to=0.70,
-                    toe=0.19, heel=0.05, lift=0.24, x=0.100, y_center=0.11)
+    lat = d.x
+    cyc = FootCycle(N / 30.0, 6.2, stance=0.25, hs=0.045, to=0.12, theta_hs=-0.14, theta_to=0.60,
+                    toe=0.19, heel=0.05, lift=0.15, lift_pow=1.3, x=0.095, y_center=0.048)
 
     def poff(t, ph):
-        return Vector((0.012 * math.sin(ph - 0.10), 0.0,
-                       -0.040 + 0.050 * math.cos(2 * (ph - TAU * 0.36))))
+        return Vector((0.010 * math.sin(ph - 0.10) + 0.012 * lat, -0.012,
+                       -0.044 + 0.024 * math.cos(2 * (ph - TAU * 0.375))))
 
     def pq(t, ph):
-        c = math.cos(ph)
-        return euler(0.14, -0.125 * c * fw, -0.050 * math.sin(ph - 0.10) * abs(fw) + 0.025 * d.x)
+        c, s = math.cos(ph), math.sin(ph - 0.10)
+        return euler(0.150 + 0.012 * math.cos(2 * ph), -0.135 * c * fw, -0.040 * s * abs(fw) + 0.10 * lat)
 
     def spine(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return [euler(0.090, 0.090 * c * fw, 0.020 * s), euler(0.070, 0.075 * c * fw, 0.018 * s),
-                euler(0.050, 0.060 * c * fw, 0.016 * s)]
+        return [euler(0.092 + 0.006 * math.cos(2 * ph), 0.088 * c * fw, 0.016 * s + 0.055 * lat),
+                euler(0.068, 0.075 * c * fw, 0.014 * s + 0.040 * lat),
+                euler(0.048, 0.056 * c * fw, 0.012 * s + 0.025 * lat)]
 
     def neck(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.105, -0.115 * c * fw, -0.018 * s)
+        return euler(-0.110, -0.115 * c * fw, -0.012 * s - 0.045 * lat)
 
     def head(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.115, -0.105 * c * fw, -0.024 * s)
+        return euler(-0.115, -0.108 * c * fw, -0.016 * s - 0.050 * lat)
 
     def arms(t, ph):
         c = math.cos(ph)
@@ -280,10 +285,10 @@ def _class_loop_fn(cls, kind):
             N = 18
             for f in range(N + 1):
                 ph = TAU * (f % N) / float(N)
-                W = wf(cls, "sprint").tilted(dpitch=0.035 * math.cos(2 * (ph - TAU * 0.42)), dyaw=0.030 * math.cos(ph),
-                                             droll=0.045 * math.cos(ph - 0.1),
-                                             shift=Vector((0.008 * math.sin(ph - 0.1), 0.0,
-                                                           0.014 * math.cos(2 * (ph - TAU * 0.42)))))
+                W = wf(cls, "sprint").tilted(dpitch=0.022 * math.cos(2 * (ph - TAU * 0.41)), dyaw=0.020 * math.cos(ph),
+                                             droll=0.028 * math.cos(ph - 0.1),
+                                             shift=Vector((0.005 * math.sin(ph - 0.1), 0.0,
+                                                           0.009 * math.cos(2 * (ph - TAU * 0.41)))))
                 poses.append(upper_pose(rig, W, along=c["along"], up=c["up"], cl_l=qz(-0.09), cl_r=qz(0.07),
                                         neck=euler(-0.02, -0.030 * math.cos(ph), 0.0),
                                         head=euler(-0.02, -0.034 * math.cos(ph), 0.0),
@@ -532,142 +537,202 @@ def _f_pose(rig, st, W=None, curls_r=None, curls_l=None, pole_r=POLE_R_HIP, pole
     return p
 
 
-def _melee_pose(rig, t, pos_pts, fwd_pts, yaw_keys, lean_keys, left_balance=True, feet=None):
+W_READY_POS = Vector((-0.115, -0.125, 1.075))
+W_READY_FWD = Vector((0.30, -0.90, -0.32))
+
+
+def _melee_pose(rig, t, pos_pts, fwd_pts, yaw_keys, lean_keys, drop_keys, lstep_keys, heel_keys,
+                left_balance=True):
+    """Knife pose from explicit weapon-frame keys.
+    lstep_keys: forward travel (m) of the left (lead) foot; heel_keys: Vector(y, z, pitch)
+    added to the right (rear) ankle so the heel lifts and drives during the cut."""
     st = stand_params()
     pv = keys(t, yaw_keys)
     pz = keys(t, lean_keys)
-    st["poff"] = Vector((0.02 * pv, 0.0, -0.02 + 0.04 * pz))
-    st["pq"] = euler(0.04 + 0.30 * pz, pv, 0.0)
-    sy = 1.25 * pv
-    st["spine"] = [euler(0.06 + 0.42 * pz, sy * 0.40, 0.0), euler(0.04 + 0.30 * pz, sy * 0.34, 0.0),
-                   euler(0.03 + 0.20 * pz, sy * 0.26, 0.0)]
-    st["neck"] = euler(-0.06 - 0.30 * pz, -sy * 0.45, 0.0)
-    st["head"] = euler(-0.05 - 0.28 * pz, -sy * 0.40, 0.0)
-    if feet is not None:
-        st["legs"]["l"] = feet[0]
-        st["legs"]["r"] = feet[1]
+    dz = keys(t, drop_keys)
+    ls = keys(t, lstep_keys)
+    hr = keys(t, heel_keys)
+    st["poff"] = Vector((0.02 * pv, -0.28 * ls, -0.02 - dz + 0.03 * pz))
+    st["pq"] = euler(0.04 + 0.24 * pz, pv, 0.0)
+    sy = 1.30 * pv
+    st["spine"] = [euler(0.06 + 0.38 * pz, sy * 0.40, 0.0), euler(0.04 + 0.26 * pz, sy * 0.34, 0.0),
+                   euler(0.03 + 0.16 * pz, sy * 0.26, 0.0)]
+    st["neck"] = euler(-0.06 - 0.28 * pz, -sy * 0.45, 0.0)
+    st["head"] = euler(-0.05 - 0.26 * pz, -sy * 0.40, 0.0)
+    st["legs"]["l"] = [Vector((0.150, AY - ls, AZ)), Quaternion(), Vector((0.20, -1.0, 0.0))]
+    st["legs"]["r"] = [Vector((-0.160, AY + 0.10 - 0.30 * ls + hr[0], AZ + hr[1])), qx(hr[2]),
+                       Vector((-0.20, -1.0, 0.0))]
     if left_balance:
-        st["arms"]["l"] = [keys(t, [(0.0, 0.05), (0.30, -0.55), (0.60, -0.35), (1.0, 0.05)]), 0.15,
-                           keys(t, [(0.0, 0.25), (0.30, 1.05), (0.60, 0.85), (1.0, 0.25)]), 0.20]
+        st["arms"]["l"] = [keys(t, [(0.0, 0.10), (0.18, -0.50), (0.42, -0.30), (0.70, 0.05), (1.0, 0.10)]), 0.28,
+                           keys(t, [(0.0, 0.55), (0.18, 0.80), (0.42, 1.05), (0.70, 0.60), (1.0, 0.55)]), 0.10]
     W = Weapon(keys(t, pos_pts), keys(t, fwd_pts))
     return _f_pose(rig, st, W=W)
 
 
 def clip_F_MELEE_SLASH_R(rig):
+    """0.80 s right-hand knife slash: hand cocked high by the right ear while the
+    chest opens, diagonal cut down across the body, lead foot steps in, rear heel
+    drives, then back to the low ready frame (matches the U-layer hold)."""
     N = 24
-    pos = [(0.0, Vector((-0.14, -0.30, 1.05))), (0.16, Vector((-0.46, -0.12, 1.42))),
-           (0.30, Vector((-0.38, -0.38, 1.38))), (0.44, Vector((-0.02, -0.56, 1.28))),
-           (0.58, Vector((0.30, -0.36, 1.20))), (0.78, Vector((0.20, -0.10, 1.02))),
-           (1.0, Vector((-0.14, -0.30, 1.05)))]
-    fwd = [(0.0, Vector((0.10, -0.90, 0.10))), (0.16, Vector((0.75, -0.45, 0.35))),
-           (0.30, Vector((0.50, -0.80, 0.20))), (0.44, Vector((-0.35, -0.90, 0.05))),
-           (0.58, Vector((-0.85, -0.40, -0.10))), (0.78, Vector((-0.50, -0.60, -0.30))),
-           (1.0, Vector((0.10, -0.90, 0.10)))]
-    yaw = [(0.0, 0.0), (0.16, -0.22), (0.44, 0.26), (0.60, 0.32), (0.82, 0.08), (1.0, 0.0)]
-    lean = [(0.0, 0.0), (0.16, -0.15), (0.44, 0.45), (0.60, 0.35), (1.0, 0.0)]
-    return [_melee_pose(rig, f / float(N), pos, fwd, yaw, lean) for f in range(N + 1)]
+    pos = [(0.0, W_READY_POS), (0.12, Vector((-0.42, 0.06, 1.46))), (0.20, Vector((-0.40, 0.00, 1.54))),
+           (0.30, Vector((-0.24, -0.28, 1.50))), (0.40, Vector((-0.06, -0.46, 1.24))),
+           (0.50, Vector((0.14, -0.38, 1.02))), (0.66, Vector((0.08, -0.34, 1.00))),
+           (0.84, Vector((-0.04, -0.24, 1.06))), (1.0, W_READY_POS)]
+    fwd = [(0.0, W_READY_FWD), (0.12, Vector((-0.45, 0.45, 0.77))), (0.20, Vector((-0.20, -0.10, 0.97))),
+           (0.30, Vector((0.25, -0.65, 0.72))), (0.40, Vector((0.45, -0.84, -0.30))),
+           (0.50, Vector((0.90, -0.38, -0.22))), (0.66, Vector((0.80, -0.55, -0.22))),
+           (0.84, Vector((0.45, -0.88, -0.05))), (1.0, W_READY_FWD)]
+    yaw = [(0.0, 0.0), (0.12, -0.32), (0.20, -0.30), (0.40, 0.14), (0.50, 0.38), (0.66, 0.28),
+           (0.84, 0.08), (1.0, 0.0)]
+    lean = [(0.0, 0.0), (0.12, -0.10), (0.20, -0.06), (0.40, 0.34), (0.50, 0.44), (0.66, 0.30),
+            (0.84, 0.10), (1.0, 0.0)]
+    drop = [(0.0, 0.0), (0.12, 0.02), (0.40, 0.05), (0.50, 0.09), (0.66, 0.07), (1.0, 0.0)]
+    lstep = [(0.0, 0.0), (0.20, 0.02), (0.36, 0.24), (0.62, 0.24), (0.90, 0.0), (1.0, 0.0)]
+    heel = [(0.0, Vector((0.0, 0.0, 0.0))), (0.26, Vector((0.0, 0.02, 0.15))),
+            (0.44, Vector((0.0, 0.06, 0.40))), (0.62, Vector((0.0, 0.05, 0.34))),
+            (0.88, Vector((0.0, 0.0, 0.0))), (1.0, Vector((0.0, 0.0, 0.0)))]
+    return [_melee_pose(rig, f / float(N), pos, fwd, yaw, lean, drop, lstep, heel) for f in range(N + 1)]
 
 
 def clip_F_MELEE_SLASH_L(rig):
+    """0.80 s backhand slash: the hand crosses to the left shoulder, cuts left to
+    right, the chest follows through and the lead foot steps in."""
     N = 24
-    pos = [(0.0, Vector((0.20, -0.24, 1.16))), (0.16, Vector((0.30, -0.28, 1.34))),
-           (0.30, Vector((0.14, -0.44, 1.32))), (0.44, Vector((-0.06, -0.56, 1.26))),
-           (0.58, Vector((-0.36, -0.34, 1.18))), (0.78, Vector((-0.22, -0.08, 1.02))),
-           (1.0, Vector((-0.14, -0.30, 1.05)))]
-    fwd = [(0.0, Vector((-0.20, -0.90, 0.20))), (0.16, Vector((-0.60, -0.70, 0.20))),
-           (0.30, Vector((-0.20, -0.90, 0.10))), (0.44, Vector((0.35, -0.90, 0.05))),
-           (0.58, Vector((0.85, -0.40, -0.10))), (0.78, Vector((0.50, -0.60, -0.30))),
-           (1.0, Vector((-0.20, -0.90, 0.20)))]
-    yaw = [(0.0, 0.14), (0.16, 0.24), (0.44, -0.26), (0.60, -0.32), (0.82, -0.08), (1.0, 0.0)]
-    lean = [(0.0, 0.0), (0.16, -0.12), (0.44, 0.42), (0.60, 0.32), (1.0, 0.0)]
-    return [_melee_pose(rig, f / float(N), pos, fwd, yaw, lean) for f in range(N + 1)]
+    pos = [(0.0, W_READY_POS), (0.12, Vector((0.12, -0.14, 1.40))), (0.20, Vector((0.16, -0.20, 1.46))),
+           (0.30, Vector((-0.02, -0.40, 1.44))), (0.40, Vector((-0.26, -0.42, 1.22))),
+           (0.50, Vector((-0.36, -0.24, 1.06))), (0.66, Vector((-0.32, -0.20, 1.04))),
+           (0.84, Vector((-0.20, -0.18, 1.06))), (1.0, W_READY_POS)]
+    fwd = [(0.0, W_READY_FWD), (0.12, Vector((0.62, -0.15, 0.77))), (0.20, Vector((0.35, -0.45, 0.82))),
+           (0.30, Vector((-0.30, -0.75, 0.60))), (0.40, Vector((-0.60, -0.76, -0.25))),
+           (0.50, Vector((-0.92, -0.30, -0.24))), (0.66, Vector((-0.85, -0.48, -0.20))),
+           (0.84, Vector((-0.35, -0.90, 0.05))), (1.0, W_READY_FWD)]
+    yaw = [(0.0, 0.0), (0.12, 0.30), (0.20, 0.30), (0.40, -0.12), (0.50, -0.34), (0.66, -0.26),
+           (0.84, -0.08), (1.0, 0.0)]
+    lean = [(0.0, 0.0), (0.12, -0.08), (0.20, -0.04), (0.40, 0.30), (0.50, 0.40), (0.66, 0.28),
+            (0.84, 0.10), (1.0, 0.0)]
+    drop = [(0.0, 0.0), (0.12, 0.02), (0.40, 0.05), (0.50, 0.08), (0.66, 0.06), (1.0, 0.0)]
+    lstep = [(0.0, 0.0), (0.20, 0.02), (0.36, 0.22), (0.62, 0.22), (0.90, 0.0), (1.0, 0.0)]
+    heel = [(0.0, Vector((0.0, 0.0, 0.0))), (0.26, Vector((0.0, 0.02, 0.15))),
+            (0.44, Vector((0.0, 0.055, 0.36))), (0.62, Vector((0.0, 0.045, 0.30))),
+            (0.88, Vector((0.0, 0.0, 0.0))), (1.0, Vector((0.0, 0.0, 0.0)))]
+    return [_melee_pose(rig, f / float(N), pos, fwd, yaw, lean, drop, lstep, heel) for f in range(N + 1)]
 
 
 def clip_F_MELEE_STAB(rig):
+    """0.80 s forward knife thrust (played while charging forward): hand chambers
+    at the ribs with the blade level, the lead foot lunges, the blade punches
+    straight out along the aim, holds, then recovers to the ready frame."""
     N = 24
-    pos = [(0.0, Vector((-0.18, -0.24, 1.10))), (0.20, Vector((-0.26, 0.08, 1.08))),
-           (0.40, Vector((-0.12, -0.40, 1.24))), (0.52, Vector((-0.08, -0.62, 1.30))),
-           (0.68, Vector((-0.10, -0.50, 1.26))), (0.84, Vector((-0.16, -0.30, 1.14))),
-           (1.0, Vector((-0.18, -0.24, 1.10)))]
-    fwd = [(0.0, Vector((0.05, -0.95, 0.15))), (0.20, Vector((0.10, -0.90, 0.25))),
-           (0.40, Vector((0.0, -1.0, 0.08))), (0.52, Vector((0.0, -1.0, 0.05))),
-           (0.68, Vector((0.0, -1.0, 0.08))), (1.0, Vector((0.05, -0.95, 0.15)))]
-    yaw = [(0.0, 0.0), (0.20, -0.20), (0.52, 0.18), (0.70, 0.14), (1.0, 0.0)]
-    lean = [(0.0, 0.0), (0.20, -0.10), (0.52, 0.55), (0.70, 0.40), (1.0, 0.0)]
-    poses = []
-    for f in range(N + 1):
-        t = f / float(N)
-        p = _melee_pose(rig, t, pos, fwd, yaw, lean)
-        # left hand braces forward on the thrust
-        st = stand_params()
-        poses.append(p)
-    return poses
+    pos = [(0.0, W_READY_POS), (0.16, Vector((-0.26, 0.04, 1.16))), (0.24, Vector((-0.26, 0.06, 1.18))),
+           (0.38, Vector((-0.10, -0.50, 1.30))), (0.52, Vector((-0.10, -0.52, 1.30))),
+           (0.70, Vector((-0.14, -0.20, 1.14))), (0.86, Vector((-0.12, -0.14, 1.09))), (1.0, W_READY_POS)]
+    fwd = [(0.0, W_READY_FWD), (0.16, Vector((0.05, -0.90, 0.42))), (0.24, Vector((0.0, -0.98, 0.18))),
+           (0.38, Vector((0.0, -1.0, 0.06))), (0.52, Vector((0.0, -1.0, 0.04))),
+           (0.70, Vector((0.12, -0.95, 0.10))), (1.0, W_READY_FWD)]
+    yaw = [(0.0, 0.0), (0.16, -0.24), (0.26, -0.20), (0.40, 0.26), (0.52, 0.28), (0.72, 0.10), (1.0, 0.0)]
+    lean = [(0.0, 0.0), (0.16, -0.08), (0.26, -0.04), (0.40, 0.40), (0.52, 0.42), (0.72, 0.16), (1.0, 0.0)]
+    drop = [(0.0, 0.0), (0.16, 0.02), (0.26, 0.02), (0.40, 0.07), (0.52, 0.07), (0.72, 0.03), (1.0, 0.0)]
+    lstep = [(0.0, 0.0), (0.24, 0.0), (0.38, 0.30), (0.58, 0.30), (0.88, 0.0), (1.0, 0.0)]
+    heel = [(0.0, Vector((0.0, 0.0, 0.0))), (0.26, Vector((0.0, 0.09, 0.48))),
+            (0.56, Vector((0.0, 0.09, 0.46))), (0.88, Vector((0.0, 0.0, 0.0))), (1.0, Vector((0.0, 0.0, 0.0)))]
+    return [_melee_pose(rig, f / float(N), pos, fwd, yaw, lean, drop, lstep, heel) for f in range(N + 1)]
 
 
-def _grenade_pose(rig, t, pos_pts, fwd_pts, pitch_keys, poff_keys):
+def _grenade_pose(rig, t, pos_pts, fwd_pts, pitch_keys, poff_keys, yaw_keys, larm_keys, feet_fn):
     st = stand_params()
     pv = keys(t, pitch_keys)
+    yw = keys(t, yaw_keys)
     st["poff"] = keys(t, poff_keys)
-    st["pq"] = euler(0.03 + pv * 0.35, -0.10 * pv, 0.0)
-    st["spine"] = [euler(0.05 + pv * 0.40, -0.04 * pv, 0.0), euler(0.035 + pv * 0.30, -0.035 * pv, 0.0),
-                   euler(0.02 + pv * 0.22, -0.03 * pv, 0.0)]
-    st["neck"] = euler(-0.05 - pv * 0.30, 0.03 * pv, 0.0)
-    st["head"] = euler(-0.04 - pv * 0.26, 0.03 * pv, 0.0)
-    # rifle held in the left hand, low ready, away from the throwing arm
-    st["arms"]["l"] = [-0.30, 0.30, 0.95, 0.0]
+    st["pq"] = euler(0.03 + pv * 0.35, yw, 0.0)
+    st["spine"] = [euler(0.05 + pv * 0.40, yw * 0.45, 0.0), euler(0.035 + pv * 0.30, yw * 0.35, 0.0),
+                   euler(0.02 + pv * 0.22, yw * 0.28, 0.0)]
+    st["neck"] = euler(-0.05 - pv * 0.30, -yw * 0.45, 0.0)
+    st["head"] = euler(-0.04 - pv * 0.26, -yw * 0.40, 0.0)
+    lv = keys(t, larm_keys)
+    st["arms"]["l"] = [lv[0], lv[1], lv[2], lv[3]]
+    feet_fn(t, st)
     W = Weapon(keys(t, pos_pts), keys(t, fwd_pts))
-    p = _f_pose(rig, st, W=W)
-    return p
+    return _f_pose(rig, st, W=W)
+
+
+def _over_feet(t, st):
+    """Staggered throwing stance: left foot leads, right foot back; the right heel
+    lifts and pushes off through the throw while the left foot takes the weight."""
+    h = keys(t, [(0.0, 0.0), (0.18, 0.0), (0.30, 0.45), (0.44, 0.40), (0.62, 0.0), (1.0, 0.0)])
+    ly = keys(t, [(0.0, -0.02), (0.26, -0.02), (0.34, -0.16), (0.50, -0.18), (0.62, -0.14),
+                  (0.86, -0.02), (1.0, -0.02)])
+    ry = keys(t, [(0.0, 0.02), (0.20, 0.13), (0.32, 0.10), (0.50, 0.03), (0.62, 0.02), (0.86, 0.02), (1.0, 0.02)])
+    st["legs"]["l"] = [Vector((0.150, AY + ly, AZ)), Quaternion(), Vector((0.22, -1.0, 0.0))]
+    st["legs"]["r"] = [Vector((-0.165, AY + ry, AZ + 0.075 * h)), qx(h * 0.85), Vector((-0.22, -1.0, 0.0))]
+
+
+def _under_feet(t, st):
+    """Right foot steps in for the toss; the left heel lifts a little as the hips
+    dip and the arm swings through."""
+    step = keys(t, [(0.0, 0.0), (0.06, 0.0), (0.30, 0.20), (0.60, 0.20), (0.88, 0.0), (1.0, 0.0)])
+    lift = keys(t, [(0.0, 0.0), (0.08, 0.0), (0.19, 0.075), (0.30, 0.0), (1.0, 0.0)])
+    h = keys(t, [(0.0, 0.0), (0.24, 0.0), (0.36, 0.30), (0.56, 0.0), (1.0, 0.0)])
+    st["legs"]["r"] = [Vector((-0.155, AY + 0.02 - step, AZ + lift)), qx(0.35 if lift > 0.01 else 0.0),
+                       Vector((-0.20, -1.0, 0.0))]
+    st["legs"]["l"] = [Vector((0.150, AY + 0.10, AZ + 0.075 * h)), qx(h * 0.85), Vector((0.20, -1.0, 0.0))]
 
 
 def clip_F_GRENADE_OVER(rig):
-    """0.67 s overhand throw; release at frame 5-6 (t ~ 0.28)."""
+    """0.67 s overhand throw: the grenade is cocked behind the head while the
+    weight shifts to the back foot, the hips and chest turn, the arm whips over
+    and the right heel drives into the throw. Release at t ~ 0.30 (frame 6)."""
     N = 20
-    pos = [(0.0, Vector((-0.18, -0.28, 1.16))), (0.12, Vector((-0.30, 0.16, 1.56))),
-           (0.28, Vector((-0.26, 0.06, 1.66))), (0.42, Vector((-0.20, -0.42, 1.50))),
-           (0.58, Vector((-0.20, -0.52, 1.18))), (0.82, Vector((-0.20, -0.26, 1.05))),
-           (1.0, Vector((-0.18, -0.28, 1.16)))]
-    fwd = [(0.0, Vector((0.0, -0.90, 0.20))), (0.12, Vector((0.10, 0.50, 0.85))),
-           (0.28, Vector((-0.05, -0.50, 0.85))), (0.42, Vector((0.0, -0.95, 0.30))),
-           (0.58, Vector((0.0, -0.60, -0.50))), (0.82, Vector((0.0, -0.90, -0.30))),
-           (1.0, Vector((0.0, -0.90, 0.20)))]
-    pitch = [(0.0, 0.0), (0.12, -0.35), (0.28, 0.10), (0.46, 0.55), (0.70, 0.25), (1.0, 0.0)]
-    poff = [(0.0, Vector((0.0, 0.0, -0.01))), (0.12, Vector((0.0, 0.04, 0.0))),
-            (0.28, Vector((0.0, -0.02, 0.0))), (0.46, Vector((0.0, 0.04, -0.02))),
-            (1.0, Vector((0.0, 0.0, -0.01)))]
+    pos = [(0.0, W_READY_POS), (0.16, Vector((-0.38, 0.14, 1.54))), (0.24, Vector((-0.40, 0.18, 1.62))),
+           (0.30, Vector((-0.20, -0.38, 1.66))), (0.42, Vector((-0.16, -0.52, 1.28))),
+           (0.58, Vector((-0.20, -0.32, 1.06))), (0.80, Vector((-0.16, -0.20, 1.06))), (1.0, W_READY_POS)]
+    fwd = [(0.0, W_READY_FWD), (0.16, Vector((0.05, 0.55, 0.83))), (0.24, Vector((0.0, 0.70, 0.70))),
+           (0.30, Vector((0.0, -0.95, 0.30))), (0.42, Vector((0.0, -0.70, -0.70))),
+           (0.58, Vector((0.0, -0.85, -0.45))), (0.80, Vector((0.20, -0.90, -0.30))), (1.0, W_READY_FWD)]
+    pitch = [(0.0, 0.0), (0.16, -0.28), (0.24, -0.34), (0.30, 0.10), (0.42, 0.55), (0.58, 0.30), (1.0, 0.0)]
+    poff = [(0.0, Vector((0.0, 0.0, -0.01))), (0.20, Vector((0.0, 0.05, 0.0))),
+            (0.30, Vector((0.0, -0.06, -0.02))), (0.42, Vector((0.0, -0.10, -0.06))),
+            (0.62, Vector((0.0, -0.04, -0.03))), (1.0, Vector((0.0, 0.0, -0.01)))]
+    yaw = [(0.0, 0.0), (0.16, -0.34), (0.24, -0.38), (0.30, 0.06), (0.42, 0.36), (0.58, 0.24), (1.0, 0.0)]
+    larm = [(0.0, Vector((-0.30, 0.36, 0.95, 0.0))), (0.16, Vector((-0.62, 0.26, 0.65, 0.06))),
+            (0.24, Vector((-0.68, 0.24, 0.60, 0.08))), (0.32, Vector((-0.20, 0.30, 0.80, 0.05))),
+            (0.44, Vector((0.18, 0.36, 1.05, 0.04))), (0.62, Vector((0.05, 0.36, 0.90, 0.0))),
+            (1.0, Vector((-0.30, 0.36, 0.95, 0.0)))]
     poses = []
     for f in range(N + 1):
         t = f / float(N)
-        p = _grenade_pose(rig, t, pos, fwd, pitch, poff)
-        # release: the hand opens after t ~ 0.28
-        if t > 0.30:
-            p.fingers("r", {"thumb": (0.15, 0.15, 0.10), "index": (0.25, 0.30, 0.15), "middle": (0.35, 0.45, 0.20),
-                            "ring": (0.40, 0.50, 0.25), "pinky": (0.45, 0.55, 0.30)})
+        p = _grenade_pose(rig, t, pos, fwd, pitch, poff, yaw, larm, _over_feet)
+        if t > 0.31:
+            p.fingers("r", OPEN_CURLS)
         poses.append(p)
     return poses
 
 
 def clip_F_GRENADE_UNDER(rig):
-    """0.67 s underhand toss (used when looking steeply down)."""
+    """0.67 s underhand toss (steep downward view): the right foot steps in, the
+    hips dip and the arm swings low and forward, the wrist flips the grenade up
+    and out. Release at t ~ 0.32 (frame 6-7)."""
     N = 20
-    pos = [(0.0, Vector((-0.18, -0.30, 1.10))), (0.14, Vector((-0.24, 0.10, 0.96))),
-           (0.30, Vector((-0.22, 0.06, 0.90))), (0.46, Vector((-0.16, -0.38, 1.02))),
-           (0.62, Vector((-0.16, -0.52, 1.20))), (0.82, Vector((-0.18, -0.34, 1.12))),
-           (1.0, Vector((-0.18, -0.30, 1.10)))]
-    fwd = [(0.0, Vector((0.0, -0.90, -0.20))), (0.14, Vector((0.0, -0.70, -0.60))),
-           (0.30, Vector((0.0, -0.80, -0.55))), (0.46, Vector((0.0, -0.80, 0.50))),
-           (0.62, Vector((0.0, -0.60, 0.75))), (1.0, Vector((0.0, -0.90, -0.20)))]
-    pitch = [(0.0, 0.0), (0.14, 0.45), (0.30, 0.60), (0.46, 0.20), (0.70, -0.10), (1.0, 0.0)]
-    poff = [(0.0, Vector((0.0, 0.0, -0.01))), (0.14, Vector((0.0, 0.05, -0.14))),
-            (0.30, Vector((0.0, 0.06, -0.16))), (0.46, Vector((0.0, 0.0, -0.06))),
+    pos = [(0.0, W_READY_POS), (0.16, Vector((-0.26, 0.10, 0.90))), (0.26, Vector((-0.24, 0.12, 0.84))),
+           (0.32, Vector((-0.14, -0.42, 0.90))), (0.44, Vector((-0.12, -0.50, 1.26))),
+           (0.60, Vector((-0.18, -0.34, 1.16))), (0.82, Vector((-0.15, -0.20, 1.08))), (1.0, W_READY_POS)]
+    fwd = [(0.0, W_READY_FWD), (0.16, Vector((0.0, -0.45, -0.88))), (0.26, Vector((0.0, -0.58, -0.80))),
+           (0.32, Vector((0.0, -0.98, 0.15))), (0.44, Vector((0.0, -0.90, 0.42))),
+           (0.60, Vector((0.0, -0.90, -0.05))), (0.82, Vector((0.15, -0.92, -0.25))), (1.0, W_READY_FWD)]
+    pitch = [(0.0, 0.0), (0.16, 0.55), (0.26, 0.70), (0.32, 0.45), (0.44, 0.12), (0.60, 0.05), (1.0, 0.0)]
+    poff = [(0.0, Vector((0.0, 0.0, -0.01))), (0.16, Vector((0.0, 0.04, -0.14))),
+            (0.26, Vector((0.0, 0.06, -0.22))), (0.32, Vector((0.0, -0.03, -0.20))),
+            (0.44, Vector((0.0, -0.05, -0.10))), (0.60, Vector((0.0, -0.02, -0.04))),
             (1.0, Vector((0.0, 0.0, -0.01)))]
+    yaw = [(0.0, 0.0), (0.16, 0.16), (0.26, 0.18), (0.32, -0.08), (0.44, -0.16), (0.60, -0.06), (1.0, 0.0)]
+    larm = [(0.0, Vector((-0.30, 0.36, 0.95, 0.0))), (0.16, Vector((-0.48, 0.30, 0.80, 0.06))),
+            (0.26, Vector((-0.52, 0.28, 0.78, 0.08))), (0.32, Vector((-0.34, 0.30, 0.90, 0.05))),
+            (0.44, Vector((-0.40, 0.32, 0.95, 0.04))), (1.0, Vector((-0.30, 0.36, 0.95, 0.0)))]
     poses = []
     for f in range(N + 1):
         t = f / float(N)
-        p = _grenade_pose(rig, t, pos, fwd, pitch, poff)
-        if t > 0.32:
-            p.fingers("r", {"thumb": (0.15, 0.15, 0.10), "index": (0.25, 0.30, 0.15), "middle": (0.35, 0.45, 0.20),
-                            "ring": (0.40, 0.50, 0.25), "pinky": (0.45, 0.55, 0.30)})
+        p = _grenade_pose(rig, t, pos, fwd, pitch, poff, yaw, larm, _under_feet)
+        if t > 0.33:
+            p.fingers("r", OPEN_CURLS)
         poses.append(p)
     return poses
 

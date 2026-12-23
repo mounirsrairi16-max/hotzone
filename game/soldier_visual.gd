@@ -16,6 +16,9 @@ const ANIMS_PATH := "res://assets/models/characters/hotzone_anims.glb"
 const TEAM_COLORS: Array[Color] = [Color(0.10, 0.30, 0.80), Color(0.72, 0.12, 0.08)]
 ## The GLB faces +Z; the simulation's yaw 0 looks along -Z.
 const MODEL_YAW := PI
+## Third-person weapon models (assets/models/weapons/<id>.glb); the knife and the
+## grenade are shown in the hand during the melee / grenade full-body clips.
+const WEAPON_PATH := "res://assets/models/weapons/%s.glb"
 
 const WALK_SPEED := 4.2
 const SPRINT_SPEED := 6.2
@@ -60,6 +63,7 @@ static var _scene: PackedScene
 static var _lib: AnimationLibrary
 static var _layer_libs: Dictionary = {}
 static var _f_unkeyed: Array[String] = []
+static var _weapon_scenes: Dictionary = {}  ## weapon model id -> PackedScene (or null)
 
 var _prev_pos := Vector3.ZERO
 var _curr_pos := Vector3.ZERO
@@ -93,7 +97,17 @@ var _full_active: bool = false
 var _full_left: float = 0.0
 var _air_time: float = 0.0
 var _slash_toggle: bool = false
+var _melee_count: int = 0
+var _was_crouched: bool = false
+var _sg_reload: bool = false
 var _inited: bool = false
+
+# Third-person weapon in the right hand.
+var _weapons: Dictionary = {}   ## model id -> Node3D holder (child of _model)
+var _weapon_show: String = ""   ## model id currently visible ("" = none)
+var _grip_x := Transform3D.IDENTITY
+var _grip_conv := Basis.IDENTITY
+var _grip_ready: bool = false
 
 # Snapshot of the simulation state used by the animation rules.
 var _c_alive: bool = true
@@ -103,6 +117,8 @@ var _c_pitch: float = 0.0
 var _c_move_state: int = 0
 var _c_stance: int = 0
 var _c_sprinting: bool = false
+var _c_aiming: bool = false
+var _c_headshot: bool = false
 var _c_life: int = 0
 var _c_weapon_id: StringName = &""
 var _c_reload: int = 0
@@ -174,6 +190,8 @@ func _bind_rig() -> void:
 		return
 	_sk = skels[0] as Skeleton3D
 	_has_rig = _sk != null and _sk.get_bone_count() == 55
+	if _has_rig:
+		_compute_weapon_grip()
 
 
 ## The GLB writes every one of the 55 joints for every clip (constant keys on
@@ -271,6 +289,8 @@ func update_from(prev: PlayerSimState, curr: PlayerSimState, alpha: float) -> vo
 	_c_move_state = curr.move_state
 	_c_stance = curr.stance
 	_c_sprinting = curr.sprinting
+	_c_aiming = curr.aiming
+	_c_headshot = curr.headshot_death
 	_c_life = curr.life_gen
 	var w := curr.weapon()
 	_c_weapon_id = w.id if w != null else &""
@@ -318,15 +338,22 @@ func _advance(delta: float) -> void:
 			_full_active = false
 			_cur_lower = ""
 			_cur_upper = ""
+			_update_weapon()
+			return
+		_update_weapon()
 		return
 	_update_lower(delta)
 	_update_upper(delta)
+	_update_weapon()
 
 
 func _consume_triggers() -> void:
 	if _tr_death:
 		_tr_death = false
-		_start_full("F_DEATH_BACK" if (_c_life % 2) == 0 else "F_DEATH_FRONT")
+		if _c_headshot:
+			_start_full("F_DEATH_HEAD")
+		else:
+			_start_full("F_DEATH_BACK" if (_c_life % 2) == 0 else "F_DEATH_FRONT")
 		return
 	if _tr_spawn:
 		_tr_spawn = false
@@ -338,7 +365,13 @@ func _consume_triggers() -> void:
 	if _tr_melee:
 		_tr_melee = false
 		_slash_toggle = not _slash_toggle
-		_start_full("F_MELEE_SLASH_R" if _slash_toggle else "F_MELEE_SLASH_L")
+		_melee_count += 1
+		# Charging forward (sprint) -> knife thrust; otherwise alternate R / L slashes.
+		var fwd_speed := -(_c_vel.x * sin(_c_yaw) + _c_vel.z * cos(_c_yaw))
+		if _c_sprinting and fwd_speed > 4.5:
+			_start_full("F_MELEE_STAB")
+		else:
+			_start_full("F_MELEE_SLASH_R" if _slash_toggle else "F_MELEE_SLASH_L")
 		return
 	if _tr_throw:
 		_tr_throw = false
@@ -477,6 +510,16 @@ func _update_lower(delta: float) -> void:
 		return
 	var dname := _travel_dir()
 	var spd := _speed
+	# Crouching down / standing up from rest: play the transition once.
+	var crouched := _c_stance != PlayerSimState.Stance.STAND
+	if crouched != _was_crouched:
+		_was_crouched = crouched
+		if spd < 0.8:
+			var tc := "L_TO_CROUCH" if crouched else "L_TO_STAND"
+			_play_lower(tc, 0.08, 1.0)
+			_lower_lock = maxf(_lower_ap.get_animation(tc).length - 0.04, 0.05)
+			_lower_ap.advance(delta)
+			return
 	if _c_stance != PlayerSimState.Stance.STAND:
 		if spd < 0.6:
 			_play_lower("L_CROUCH_IDLE", 0.15, 1.0)
@@ -503,7 +546,23 @@ func _update_upper(delta: float) -> void:
 	if not _c_alive:
 		return
 	var cls := _weapon_class()
+	# Shotgun reload is per shell: START -> SHELL loop -> END.
+	if _sg_reload and _c_reload <= 0:
+		_sg_reload = false
+		_play_upper_once("U_SHOTGUN_RELOAD_END")
 	if _c_reload > 0:
+		if _c_weapon_id == &"shotgun":
+			if not _sg_reload:
+				_sg_reload = true
+				_play_upper_once("U_SHOTGUN_RELOAD_START")
+			elif _upper_lock > 0.0:
+				_upper_lock -= delta
+				_upper_ap.advance(delta)
+				return
+			else:
+				_play_upper("U_SHOTGUN_RELOAD_SHELL", 0.10, 1.0)
+			_upper_ap.advance(delta)
+			return
 		var rc: String = RELOAD_CLIP.get(_c_weapon_id, "")
 		if rc != "":
 			_play_upper(rc, 0.10, 1.0)
@@ -522,7 +581,119 @@ func _update_upper(delta: float) -> void:
 		clip = "U_%s_AIR" % cls
 	elif _c_sprinting and _speed > 1.0 and _c_move_state == PlayerSimState.Move.GROUND:
 		clip = "U_%s_SPRINT" % cls
+	elif _c_aiming and _speed < 2.0 and _c_move_state == PlayerSimState.Move.GROUND:
+		clip = "U_%s_AIM" % cls
 	elif _speed > 0.6:
 		clip = "U_%s_MOVE" % cls
 	_play_upper(clip, 0.15, 1.0)
 	_upper_ap.advance(delta)
+
+
+# --- Third-person weapon in the right hand -----------------------------------
+# The clip builder (docs/character/work/hz_anim_core.py) drives the right hand
+# from a weapon frame W (W.pos = right palm, W.f = forward / barrel, W.u = up):
+# the hand rotation is G = W.rot * GRIP_R * HF^T with HF the hand frame from the
+# finger rest pose. The weapon's transform relative to the hand_r bone is then
+#   X.basis  = L^T * HF * GRIP_R^T        (L = hand_r rest basis)
+#   X.origin = L^T * palm_dir             (palm = weapon_r bone, child of hand_r)
+# which does not depend on W, so the weapon follows every clip exactly where the
+# animation puts it (hip, sprint, aim, reload, knife slash, grenade throw).
+
+static func _frame_from(a: Vector3, n: Vector3) -> Basis:
+	var e1 := a.normalized()
+	var e2 := (n - e1 * n.dot(e1)).normalized()
+	var e3 := e1.cross(e2)
+	return Basis(e1, e2, e3)
+
+
+func _compute_weapon_grip() -> void:
+	var hb := _sk.find_bone("hand_r")
+	var pr := _sk.find_bone("weapon_r")
+	var i0 := _sk.find_bone("index_01_r")
+	var i3 := _sk.find_bone("pinky_01_r")
+	var m1 := _sk.find_bone("middle_01_r")
+	var m2 := _sk.find_bone("middle_02_r")
+	if hb < 0 or pr < 0 or i0 < 0 or i3 < 0 or m1 < 0 or m2 < 0:
+		return
+	var rest_hand := _sk.get_bone_global_rest(hb)
+	var palm_dir := _sk.get_bone_global_rest(pr).origin - rest_hand.origin
+	var a := (_sk.get_bone_global_rest(i3).origin - _sk.get_bone_global_rest(i0).origin).normalized()
+	var fd := (_sk.get_bone_global_rest(m2).origin - _sk.get_bone_global_rest(m1).origin).normalized()
+	var hf := _frame_from(a, fd.cross(a))
+	# GRIP_R = frame_from((0, 0.30, -1.0), (-1, 0.22, 0.08)): the right hand axes in
+	# weapon-frame coordinates (right, forward, up), so the numbers are the same
+	# in Blender and Godot (no axis conversion).
+	var grip_r := _frame_from(Vector3(0.0, 0.30, -1.0), Vector3(-1.0, 0.22, 0.08))
+	var l := rest_hand.basis.orthonormalized()
+	var lt := l.transposed()
+	_grip_x = Transform3D(lt * hf * grip_r.transposed(), lt * palm_dir)
+	# The weapon GLBs point the barrel along -Z with +Y up and +X = shooter's
+	# right (tools/blender/build_weapons.py): map that into the (right, forward,
+	# up) weapon frame (columns r, f, u).
+	_grip_conv = Basis(Vector3(1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0))
+	_grip_ready = true
+
+
+func _weapon_node(kind: String) -> Node3D:
+	if _weapons.has(kind):
+		return _weapons[kind]
+	if not _weapon_scenes.has(kind):
+		var path := WEAPON_PATH % kind
+		_weapon_scenes[kind] = load(path) if ResourceLoader.exists(path) else null
+	var ps: PackedScene = _weapon_scenes[kind]
+	if ps == null:
+		_weapons[kind] = null
+		return null
+	var holder := Node3D.new()
+	holder.name = "Weapon_" + kind
+	var inst: Node3D = ps.instantiate()
+	# The knife model's origin is at the guard; move it so the fist is on the handle.
+	if kind == "knife":
+		inst.position = Vector3(0.0, 0.0, -0.05)
+	holder.add_child(inst)
+	holder.visible = false
+	_model.add_child(holder)
+	_weapons[kind] = holder
+	return holder
+
+
+func _set_weapon(kind: String) -> void:
+	if kind != "" and _weapon_node(kind) == null:
+		kind = ""
+	if kind == _weapon_show:
+		return
+	_weapon_show = kind
+	for k in _weapons:
+		var n: Node3D = _weapons[k]
+		if n != null:
+			n.visible = (k == kind)
+
+
+## Picks the model shown this frame and places it on the right hand.
+func _update_weapon() -> void:
+	if not _grip_ready or _sk == null:
+		return
+	var kind := ""
+	if _c_alive:
+		if _full_active:
+			var clip := str(_full_ap.current_animation)
+			if clip.begins_with("F_MELEE"):
+				kind = "knife"
+			elif clip.begins_with("F_GRENADE"):
+				# The grenade leaves the hand at the release frame (t ~ 0.30 of the clip).
+				var dur := _full_ap.get_animation(clip).length
+				if dur > 0.0 and _full_ap.current_animation_position < 0.31 * dur:
+					kind = "frag_grenade"
+		elif _c_weapon_id != &"":
+			kind = String(_c_weapon_id)
+	_set_weapon(kind)
+	if kind == "":
+		return
+	var hb := _sk.find_bone("hand_r")
+	if hb < 0:
+		return
+	var holder: Node3D = _weapons.get(kind)
+	if holder == null:
+		return
+	var pose := _sk.get_bone_global_pose(hb)
+	holder.transform = _sk.transform * pose * _grip_x * Transform3D(_grip_conv, Vector3.ZERO)

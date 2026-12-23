@@ -26,6 +26,7 @@ static func step(p: SimPlayer, cmd: PlayerCommand, executed: int) -> void:
 	var wish_len := wish.length()
 	var wish_dir := wish / wish_len if wish_len > 0.001 else Vector3.ZERO
 	var crouch_held := cmd.is_held(Held.CROUCH)
+	s.aiming = cmd.is_held(Held.AIM)
 	var scoped := WeaponSim.is_scoped(s, cmd)
 	var jump_pressed := ActionInput.has(executed, PlayerCommand.Action.JUMP)
 

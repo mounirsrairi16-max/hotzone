@@ -709,6 +709,9 @@ func _kill(victim: SimPlayer, attacker_id: int, w: WeaponData, headshot: bool) -
 	s.alive = false
 	s.move_state = PlayerSimState.Move.DEAD
 	s.velocity = Vector3.ZERO
+	s.sprinting = false
+	s.aiming = false
+	s.headshot_death = headshot
 	victim.set_collidable(false)
 	s.respawn_tick = tick + respawn_ticks
 	_recent_deaths.append([s.position, tick])
@@ -996,6 +999,8 @@ func _spawn(p: SimPlayer) -> void:
 	s.move_state = PlayerSimState.Move.AIR
 	s.stance = PlayerSimState.Stance.STAND
 	s.sprinting = false
+	s.aiming = false
+	s.headshot_death = false
 	s.ticks_since_floor = 0
 	s.jump_buffer_ticks = 0
 	s.air_jumps_left = 1

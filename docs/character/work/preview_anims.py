@@ -193,6 +193,10 @@ def place_weapon():
 
 def render_clip(track, frames, tag):
     files = []
+    # Full-body clips (knife, grenade, death, spawn) carry their own hand action:
+    # the placeholder rifle is hidden there (the in-engine sheet shows the knife
+    # and grenade models instead).
+    pv.hide_render = track.name.startswith("F_")
     for f in frames:
         sc.frame_set(f)
         bpy.context.view_layer.update()

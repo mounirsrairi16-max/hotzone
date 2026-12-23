@@ -21,7 +21,10 @@
   "layer": "L",
   "loop": true,
   "bones": 13,
-  "clamps": {}
+  "clamps": {
+   "thigh_l": 0.0201,
+   "thigh_r": 0.0201
+  }
  },
  "L_CROUCH_IDLE": {
   "frames": 90,
@@ -207,14 +210,20 @@
   "layer": "L",
   "loop": true,
   "bones": 13,
-  "clamps": {}
+  "clamps": {
+   "thigh_l": 0.0151,
+   "thigh_r": 0.0288
+  }
  },
  "L_SPRINT_FR": {
   "frames": 18,
   "layer": "L",
   "loop": true,
   "bones": 13,
-  "clamps": {}
+  "clamps": {
+   "thigh_l": 0.0288,
+   "thigh_r": 0.0151
+  }
  },
  "L_CROUCH_FL": {
   "frames": 20,
@@ -533,21 +542,14 @@
   "layer": "F",
   "loop": false,
   "bones": 53,
-  "clamps": {
-   "thigh_l": 0.0013,
-   "thigh_r": 0.0015,
-   "upperarm_r": 0.0161
-  }
+  "clamps": {}
  },
  "F_MELEE_SLASH_L": {
   "frames": 24,
   "layer": "F",
   "loop": false,
   "bones": 53,
-  "clamps": {
-   "thigh_l": 0.0002,
-   "thigh_r": 0.0
-  }
+  "clamps": {}
  },
  "F_MELEE_STAB": {
   "frames": 24,
@@ -555,8 +557,7 @@
   "loop": false,
   "bones": 53,
   "clamps": {
-   "thigh_l": 0.0052,
-   "thigh_r": 0.0053
+   "upperarm_r": 0.0
   }
  },
  "F_GRENADE_OVER": {
@@ -564,10 +565,7 @@
   "layer": "F",
   "loop": false,
   "bones": 53,
-  "clamps": {
-   "thigh_l": 0.0017,
-   "thigh_r": 0.0017
-  }
+  "clamps": {}
  },
  "F_GRENADE_UNDER": {
   "frames": 20,

@@ -239,29 +239,33 @@ def clip_L_WALK_F(rig):
 
 
 def clip_L_SPRINT_F(rig):
+    # 6.2 m/s run: 18 frames per cycle (0.60 s) = 1.86 m per step. Longer ground
+    # contact (25 %), a lower knee lift, a slightly lower hip and a much smaller
+    # vertical bob (0.024 m instead of 0.05) so the run reads as a fast stride,
+    # not a bounce. The stride stays inside the leg's reach (no IK clamp).
     N = 18
-    cyc = FootCycle(N / 30.0, 6.2, stance=0.22, hs=0.04, to=0.12, theta_hs=-0.10, theta_to=0.70,
-                    toe=0.19, heel=0.05, lift=0.24, x=0.100, y_center=0.11)
+    cyc = FootCycle(N / 30.0, 6.2, stance=0.25, hs=0.045, to=0.12, theta_hs=-0.14, theta_to=0.60,
+                    toe=0.19, heel=0.05, lift=0.15, lift_pow=1.3, x=0.088, y_center=0.048)
 
     def poff(t, ph):
-        return Vector((0.012 * math.sin(ph - 0.10), 0.0, -0.040 + 0.050 * math.cos(2 * (ph - TAU * 0.36))))
+        return Vector((0.010 * math.sin(ph - 0.10), -0.012, -0.044 + 0.024 * math.cos(2 * (ph - TAU * 0.375))))
 
     def pq(t, ph):
-        c = math.cos(ph)
-        return euler(0.14, -0.125 * c, -0.050 * math.sin(ph - 0.10))
+        c, s = math.cos(ph), math.sin(ph - 0.10)
+        return euler(0.155 + 0.012 * math.cos(2 * ph), -0.145 * c, -0.040 * s)
 
     def spine(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return [euler(0.090, 0.090 * c, 0.020 * s), euler(0.070, 0.075 * c, 0.018 * s),
-                euler(0.050, 0.060 * c, 0.016 * s)]
+        return [euler(0.095 + 0.006 * math.cos(2 * ph), 0.095 * c, 0.018 * s), euler(0.070, 0.080 * c, 0.016 * s),
+                euler(0.050, 0.060 * c, 0.012 * s)]
 
     def neck(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.105, -0.115 * c, -0.018 * s)
+        return euler(-0.115, -0.125 * c, -0.014 * s)
 
     def head(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.115, -0.105 * c, -0.024 * s)
+        return euler(-0.120, -0.115 * c, -0.018 * s)
 
     def arms(t, ph):
         c = math.cos(ph)
@@ -497,10 +501,10 @@ def clip_U_RIFLE_SPRINT(rig):
     for f in range(N + 1):
         t = (f % N) / float(N) if f == N else f / float(N)
         ph = TAU * t
-        W = w_sprint().tilted(dpitch=0.035 * math.cos(2 * (ph - TAU * 0.42)), dyaw=0.030 * math.cos(ph),
-                              droll=0.045 * math.cos(ph - 0.1),
-                              shift=Vector((0.008 * math.sin(ph - 0.1), 0.0,
-                                            0.014 * math.cos(2 * (ph - TAU * 0.42)))))
+        W = w_sprint().tilted(dpitch=0.022 * math.cos(2 * (ph - TAU * 0.41)), dyaw=0.020 * math.cos(ph),
+                              droll=0.028 * math.cos(ph - 0.1),
+                              shift=Vector((0.005 * math.sin(ph - 0.1), 0.0,
+                                            0.009 * math.cos(2 * (ph - TAU * 0.41)))))
         poses.append(upper_pose(rig, W, along=0.235, up=0.04, cl_l=qz(-0.09), cl_r=qz(0.07),
                                 neck=euler(-0.02, -0.030 * math.cos(ph), 0.0),
                                 head=euler(-0.02, -0.034 * math.cos(ph), 0.0), pole_r=POLE_R_UP, pole_l=POLE_L_UP))

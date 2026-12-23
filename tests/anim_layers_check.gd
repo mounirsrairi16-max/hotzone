@@ -162,6 +162,66 @@ func _run() -> void:
 	_check("after F_SPAWN the L/U layers resume (idle)", not _v._full_active and _v._cur_lower == "L_IDLE" \
 		and _v._cur_upper == "U_RIFLE_IDLE")
 
+	# --- 3b. The clips wired in v0.3: aim, crouch transitions, shotgun reload, stab, headshot --
+	# Aim held -> U_RIFLE_AIM, released -> back to idle.
+	st.aiming = true
+	_steps(st, 0.30)
+	_check("aim held picks U_RIFLE_AIM", _v._cur_upper == "U_RIFLE_AIM")
+	st.aiming = false
+	_steps(st, 0.30)
+	_check("aim released returns to U_RIFLE_IDLE", _v._cur_upper == "U_RIFLE_IDLE")
+	# Crouch down / stand up from rest -> L_TO_CROUCH / L_TO_STAND, then the target pose.
+	st = _fresh(&"ak47")
+	_reset_sm(st)
+	_steps(st, 0.15)
+	st.stance = PlayerSimState.Stance.CROUCH
+	_steps(st, 0.15)
+	_check("crouching from rest plays L_TO_CROUCH", _v._cur_lower == "L_TO_CROUCH" and _v._lower_lock > 0.0)
+	_steps(st, 0.45)
+	_check("after L_TO_CROUCH the crouch idle holds", _v._cur_lower == "L_CROUCH_IDLE")
+	st.stance = PlayerSimState.Stance.STAND
+	_steps(st, 0.15)
+	_check("standing up from rest plays L_TO_STAND", _v._cur_lower == "L_TO_STAND" and _v._lower_lock > 0.0)
+	_steps(st, 0.45)
+	_check("after L_TO_STAND the standing idle holds", _v._cur_lower == "L_IDLE")
+	# Shotgun reload: START -> SHELL loop -> END.
+	st = _fresh(&"shotgun")
+	_reset_sm(st)
+	_steps(st, 0.15)
+	st.reload[0] = 200
+	_steps(st, 0.15)
+	_check("shotgun reload starts with U_SHOTGUN_RELOAD_START", _v._cur_upper == "U_SHOTGUN_RELOAD_START")
+	_steps(st, 0.30)
+	_check("shotgun reload loops U_SHOTGUN_RELOAD_SHELL", _v._cur_upper == "U_SHOTGUN_RELOAD_SHELL")
+	st.reload[0] = 0
+	_steps(st, 0.10)
+	_check("shotgun reload ends with U_SHOTGUN_RELOAD_END", _v._cur_upper == "U_SHOTGUN_RELOAD_END")
+	_steps(st, 0.45)
+	_check("after the shotgun reload the idle resumes", _v._cur_upper == "U_SHOTGUN_IDLE")
+	# Sprinting melee -> F_MELEE_STAB.
+	st = _fresh(&"ak47")
+	_reset_sm(st)
+	_steps(st, 0.15)
+	st.sprinting = true
+	st.velocity = Vector3(0.0, 0.0, -6.2)
+	_steps(st, 0.25)
+	st.melee_cooldown = 48
+	_steps(st, 0.15)
+	_check("sprint + melee plays F_MELEE_STAB", _v._full_active and str(_v._full_ap.current_animation) == "F_MELEE_STAB")
+	_steps(st, 1.00)
+	st.melee_cooldown = 0
+	st.sprinting = false
+	st.velocity = Vector3.ZERO
+	# Headshot death -> F_DEATH_HEAD.
+	st = _fresh(&"ak47")
+	_reset_sm(st)
+	_steps(st, 0.15)
+	st.alive = false
+	st.headshot_death = true
+	_steps(st, 0.30)
+	_check("headshot death plays F_DEATH_HEAD", _v._full_active and str(_v._full_ap.current_animation) == "F_DEATH_HEAD")
+	_steps(st, 1.20)
+
 	# --- 4. Coverage: which clips can the state machine select? ---------------
 	_coverage()
 	var all := _all_clips()
@@ -173,7 +233,7 @@ func _run() -> void:
 	var wired := all.size() - unseen.size()
 	print("   state-machine coverage: %d of %d clips selected" % [wired, all.size()])
 	print("   NOT WIRED (%d): %s" % [unseen.size(), str(unseen)])
-	_check("at least 60 of the 79 clips are reachable through the state machine", wired >= 60)
+	_check("all 79 clips are reachable through the state machine", wired == 79)
 	_finish()
 
 
@@ -346,6 +406,9 @@ func _reset_sm(s: PlayerSimState) -> void:
 	_v._move_blend = 0.0
 	_v._crouch_blend = 0.0
 	_v._slash_toggle = false
+	_v._melee_count = 0
+	_v._was_crouched = false
+	_v._sg_reload = false
 	_v._inited = false
 	_v._tr_death = false
 	_v._tr_spawn = false
@@ -391,14 +454,14 @@ func _coverage() -> void:
 	s.sprinting = false
 	s.stance = PlayerSimState.Stance.CROUCH
 	s.velocity = Vector3.ZERO
-	_steps(s, 0.25)
+	_steps(s, 0.50)
 	for v in [Vector3(0, 0, -2.2), Vector3(-1.56, 0, -1.56), Vector3(-2.2, 0, 0), Vector3(-1.56, 0, 1.56),
 			Vector3(0, 0, 2.2), Vector3(1.56, 0, 1.56), Vector3(2.2, 0, 0), Vector3(1.56, 0, -1.56)]:
 		s.velocity = v
 		_steps(s, 0.25)
 	s.stance = PlayerSimState.Stance.STAND
 	s.velocity = Vector3.ZERO
-	_steps(s, 0.20)
+	_steps(s, 0.50)
 	s.move_state = PlayerSimState.Move.AIR
 	s.velocity = Vector3(0, 4.0, 0)
 	_steps(s, 0.20)
@@ -434,6 +497,10 @@ func _coverage() -> void:
 		_steps(s, 0.25)
 		s.switch_ticks = 0
 		_steps(s, 0.20)
+		s.aiming = true
+		_steps(s, 0.30)
+		s.aiming = false
+		_steps(s, 0.10)
 		s.action_seq += 1
 		_steps(s, 0.90)
 	# Reload per weapon.
@@ -477,3 +544,22 @@ func _coverage() -> void:
 	s.alive = true
 	s.life_gen += 1
 	_steps(s, 1.20)
+	s.alive = false
+	s.headshot_death = true
+	_steps(s, 0.30)       # headshot -> F_DEATH_HEAD
+	s.alive = true
+	s.headshot_death = false
+	s.life_gen += 1
+	_steps(s, 1.20)
+	s = _fresh(&"ak47")
+	_reset_sm(s)
+	_steps(s, 0.15)
+	s.sprinting = true
+	s.velocity = Vector3(0.0, 0.0, -6.2)
+	_steps(s, 0.25)
+	s.melee_cooldown = 48
+	_steps(s, 0.25)       # charging -> F_MELEE_STAB
+	s.melee_cooldown = 0
+	s.sprinting = false
+	s.velocity = Vector3.ZERO
+	_steps(s, 0.90)

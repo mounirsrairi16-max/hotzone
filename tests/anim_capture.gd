@@ -192,6 +192,22 @@ func _grab(path: String) -> void:
 	img.save_png(path)
 
 
+## Weapon model shown for an upper-body clip (the soldier's held weapon).
+func _weapon_for_clip(name: String) -> StringName:
+	for w in ["ak47", "mp5", "m14", "suomi", "shotgun", "m700", "lever", "m1911"]:
+		if name.find(String(w)) >= 0:
+			return StringName(w)
+	if name.find("SHOTGUN") >= 0:
+		return &"shotgun"
+	if name.find("BOLT") >= 0:
+		return &"m700"
+	if name.find("LEVER") >= 0:
+		return &"lever"
+	if name.find("PISTOL") >= 0:
+		return &"m1911"
+	return &"ak47"
+
+
 func _capture_clip(name: String, group: String) -> void:
 	var dir := "%s/%s" % [_out, group]
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -230,6 +246,10 @@ func _capture_clip(name: String, group: String) -> void:
 		_v._upper_ap.seek(f * du, true)
 		if full != "":
 			_v._full_ap.seek(f * df, true)
+		_v._c_alive = true
+		_v._c_weapon_id = _weapon_for_clip(name)
+		_v._full_active = full != ""
+		_v._update_weapon()
 		await _grab("%s/%s_%02d.png" % [dir, name, k])
 	print("CAP %-24s group=%s" % [name, group])
 
@@ -276,6 +296,9 @@ func _tr_begin(row: String, st: PlayerSimState, shots: Array) -> void:
 	_v._move_blend = 0.0
 	_v._crouch_blend = 0.0
 	_v._slash_toggle = false
+	_v._melee_count = 0
+	_v._was_crouched = st.stance != PlayerSimState.Stance.STAND
+	_v._sg_reload = false
 	_v._p_reload = 0
 	_v._p_melee = 0
 	_v._p_throw = 0
@@ -446,3 +469,49 @@ func _capture_transitions() -> void:
 	await _tr_run(s, 0.50)
 	await _tr_run(s, 0.45)
 	_tr_end()
+
+	# 14) aiming (AIM held): U_*_AIM
+	s = _fresh()
+	_tr_begin("aim_rifle", s, [0.10, 0.25, 0.45, 0.65])
+	await _tr_run(s, 0.15)
+	s.aiming = true
+	await _tr_run(s, 0.60)
+	s.aiming = false
+	await _tr_run(s, 0.35)
+	_tr_end()
+
+	# 15) shotgun reload: START -> SHELL loop -> END
+	s = _fresh()
+	_use_weapon(s, &"shotgun")
+	_tr_begin("reload_shotgun", s, [0.12, 0.30, 0.55, 0.85, 1.05, 1.50])
+	await _tr_run(s, 0.15)
+	s.reload[0] = 200
+	await _tr_run(s, 0.75)
+	s.reload[0] = 0
+	await _tr_run(s, 0.50)
+	_tr_end()
+
+	# 16) sprinting melee -> F_MELEE_STAB
+	s = _fresh()
+	_tr_begin("melee_stab", s, [0.10, 0.22, 0.34, 0.46, 0.62, 0.90])
+	await _tr_run(s, 0.10)
+	s.sprinting = true
+	s.velocity = Vector3(0.0, 0.0, -6.2)
+	await _tr_run(s, 0.25)
+	s.melee_cooldown = 48
+	await _tr_run(s, 0.90)
+	s.melee_cooldown = 0
+	s.sprinting = false
+	s.velocity = Vector3.ZERO
+	await _tr_run(s, 0.20)
+	_tr_end()
+
+	# 17) headshot death -> F_DEATH_HEAD
+	s = _fresh()
+	_tr_begin("death_head", s, [0.15, 0.40, 0.70, 1.00, 1.30])
+	await _tr_run(s, 0.20)
+	s.alive = false
+	s.headshot_death = true
+	await _tr_run(s, 1.40)
+	_tr_end()
+
