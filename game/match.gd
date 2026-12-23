@@ -316,6 +316,11 @@ func _handle_event(e: Dictionary) -> void:
 				var sv: SoldierVisual = _visuals.get(shooter)
 				if sv != null:
 					origin = sv.muzzle_position()
+					# Muzzle flash on the third-person weapon (firearms only: the knife
+					# and the grenade raise the same event).
+					var sw := Weapons.by_id(wid)
+					if sw != null and sw.id != &"melee" and sw.id != &"frag_grenade":
+						sv.flash()
 			audio.shot(wid, origin, shooter == local_id)
 			if e.has("end"):
 				effects.tracer(origin, e.end)
@@ -328,6 +333,16 @@ func _handle_event(e: Dictionary) -> void:
 				audio.hit_confirm(e.get("headshot", false))
 			if e.target == local_id:
 				hud.damage_flash()
+			else:
+				# Hit flinch for a fighter seen in third person: the bullet travel
+				# direction (attacker -> target) decides which way the body jerks.
+				var tv: SoldierVisual = _visuals.get(e.target)
+				if tv != null:
+					var dir := Vector3.ZERO
+					var att: SimPlayer = session.world.players.get(e.get("attacker", 0))
+					if att != null:
+						dir = tv.global_position - att.state.position
+					tv.on_hit(dir)
 		"explosion":
 			effects.explosion(e.position)
 			audio.explosion(e.position)

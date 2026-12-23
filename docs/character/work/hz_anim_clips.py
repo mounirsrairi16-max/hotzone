@@ -435,7 +435,11 @@ POLE_L_UP = Vector((0.62, 0.40, -0.68))
 
 
 def w_hip():
-    return Weapon((-0.115, -0.125, 1.075), (0.30, -0.90, -0.32))
+    # Combat-ready carry (batch 3): the grip sits at lower-chest height and the
+    # barrel points along the look line (6.9 deg down, 3.5 deg left) instead of
+    # the old low hip carry (18.6 deg down, 18.4 deg left), which made the
+    # visible muzzle disagree with the tracer by ~30 deg.
+    return Weapon((-0.095, -0.130, 1.205), (0.03, -0.997, -0.08))
 
 
 def w_sprint():
@@ -447,11 +451,11 @@ def w_aim():
 
 
 def w_air():
-    return Weapon((-0.100, -0.130, 1.190), (0.22, -0.86, -0.10))
+    return Weapon((-0.100, -0.130, 1.190), (0.06, -0.99, -0.10))
 
 
 def w_low():
-    return Weapon((-0.100, -0.090, 1.100), (0.30, -0.55, -0.78))
+    return Weapon((-0.100, -0.100, 1.130), (0.20, -0.75, -0.63))
 
 
 def upper_pose(rig, W, along=0.235, up=0.04, right_l=0.0, cl_l=None, cl_r=None, neck=None, head=None,
@@ -517,7 +521,7 @@ def clip_U_RIFLE_AIM(rig):
         t = f / 90.0
         ph = TAU * t
         br = math.sin(ph)
-        W = w_aim().tilted(dpitch=0.004 * br, dyaw=0.003 * math.sin(ph + 0.8), droll=0.05,
+        W = w_aim().tilted(dpitch=0.004 * br, dyaw=0.003 * math.sin(ph + 0.8), droll=0.03,
                            shift=Vector((0.0, 0.0, 0.0015 * br)))
         poses.append(upper_pose(rig, W, along=0.275, up=0.04, cl_l=qz(-0.12), cl_r=qz(0.10),
                                 neck=euler(0.075 + 0.008 * br, -0.10, 0.02),
@@ -559,12 +563,15 @@ def clip_U_RIFLE_RAISE(rig):
 
 
 # ------------------------------------------------------------------ reload (RIFLE class, upper body only)
-def _reload_left_wrist(t, empty=False):
-    hg = Vector((-0.12, -0.42, 1.10))   # handguard
-    mw = Vector((-0.08, -0.18, 1.02))    # mag well
+def _reload_left_wrist(t, W, empty=False):
+    # Handguard / mag well / seat / charging handle are weapon-frame points (the
+    # same spots as before, now expressed relative to W so they follow the
+    # weapon pose); the pouch stays on the belt.
+    hg = W.point(0.098, 0.256, 0.113)   # handguard
+    mw = W.point(-0.016, 0.078, -0.032)  # mag well
     pz = Vector((0.20, -0.52, 0.92))     # pouch (belt, right side)
-    sl = Vector((-0.08, -0.15, 1.04))    # slap / seat
-    ch = Vector((-0.20, -0.10, 1.18))    # charging handle
+    sl = W.point(-0.025, 0.044, -0.022)  # slap / seat
+    ch = W.point(0.073, -0.082, 0.083)   # charging handle
     if not empty:
         pts = [(0.0, hg), (0.12, mw), (0.28, mw), (0.40, pz), (0.55, pz),
                (0.68, mw), (0.78, sl), (0.90, hg), (1.0, hg)]
@@ -603,7 +610,7 @@ def clip_U_RIFLE_RELOAD(rig, N=60, empty=False):
         shz = keys(t, [(0.0, 0.0), (0.3, 0.015), (0.7, 0.010), (1.0, 0.0)])
         shift = Vector((0.0, 0.0, shz))
         W = w_hip().tilted(dpitch=dpitch, dyaw=dyaw, droll=droll, shift=shift)
-        lw = _reload_left_wrist(t, empty)
+        lw = _reload_left_wrist(t, W, empty)
         if t < 0.12 or t > 0.88:
             cl = CURLS_L_GRIP
         elif 0.28 <= t <= 0.78:

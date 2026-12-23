@@ -25,6 +25,22 @@ const SPRINT_SPEED := 6.2
 const CROUCH_SPEED := 2.2
 const DIR8: Array[String] = ["F", "FL", "L", "BL", "B", "BR", "R", "FR"]
 
+# --- Upper-body aim / recoil / flinch (procedural offsets on spine_03) --------
+## The clips carry the weapon at combat-ready (barrel along the look line for
+## yaw 0); these offsets make the torso, arms and weapon follow the fighter's
+## look pitch and react to shots and hits.
+const AIM_PITCH_LIMIT := 0.75  ## rad the torso tilt follows the look pitch
+const RECOIL_PITCH := 0.050  ## rad muzzle-up kick that decays over RECOIL_TIME
+const RECOIL_TIME := 0.12
+const FLINCH_PITCH := 0.045
+const FLINCH_ROLL := 0.075
+const FLINCH_TIME := 0.25
+## Muzzle flash shown at the muzzle of the third-person weapon on each shot.
+const FLASH_TIME_MS := 55
+## Weapon leaves the hand of a falling fighter once the hand is this low (m):
+## it is then dropped flat on the ground beside the body.
+const DROP_HAND_Y := 0.42
+
 ## Clips that repeat (the same list the Blender builder reports as loop = true).
 const LOOP_CLIPS := {
 	"L_IDLE": true, "L_FALL": true,
@@ -109,6 +125,20 @@ var _grip_x := Transform3D.IDENTITY
 var _grip_conv := Basis.IDENTITY
 var _grip_ready: bool = false
 
+# Aim tilt, recoil, hit flinch and muzzle flash.
+var _spine_idx: int = -1
+var _recoil: float = 0.0      ## 1 -> 0 over RECOIL_TIME after a shot
+var _fire_recent: float = 0.0  ## s left of "this fighter is shooting" (full aim lock)
+var _flinch: float = 0.0      ## 1 -> 0 over FLINCH_TIME after a hit
+var _flinch_side: float = 0.0  ## +1 hit pushes the body to its right, -1 left
+var _flash_quad: MeshInstance3D
+var _flash_kind: String = ""
+var _flash_until_ms: int = 0
+
+# Weapon dropped on death (kept on the ground until the next spawn).
+var _dropped: bool = false
+var _drop_node: Node3D
+
 # Snapshot of the simulation state used by the animation rules.
 var _c_alive: bool = true
 var _c_vel := Vector3.ZERO
@@ -191,6 +221,7 @@ func _bind_rig() -> void:
 	_sk = skels[0] as Skeleton3D
 	_has_rig = _sk != null and _sk.get_bone_count() == 55
 	if _has_rig:
+		_spine_idx = _sk.find_bone("spine_03")
 		_compute_weapon_grip()
 
 
@@ -316,13 +347,17 @@ func update_from(prev: PlayerSimState, curr: PlayerSimState, alpha: float) -> vo
 
 func _process(delta: float) -> void:
 	_advance(delta)
+	if _flash_quad != null and _flash_quad.visible and Time.get_ticks_msec() >= _flash_until_ms:
+		_flash_quad.visible = false
 
 
-## Steps the animation by `delta` seconds (also called directly by checks).
 func _advance(delta: float) -> void:
 	if not _has_rig or _lower_ap == null:
 		return
 	_time += delta
+	_recoil = maxf(0.0, _recoil - delta / RECOIL_TIME)
+	_flinch = maxf(0.0, _flinch - delta / FLINCH_TIME)
+	_fire_recent = maxf(0.0, _fire_recent - delta)
 	_move_blend = move_toward(_move_blend, 1.0 if _moving else 0.0, delta * 6.0)
 	_crouch_blend = move_toward(_crouch_blend, 1.0 if _crouching else 0.0, delta * 7.0)
 	if _move_blend > 0.0:
@@ -344,6 +379,7 @@ func _advance(delta: float) -> void:
 		return
 	_update_lower(delta)
 	_update_upper(delta)
+	_apply_upper_tilt()
 	_update_weapon()
 
 
@@ -357,6 +393,7 @@ func _consume_triggers() -> void:
 		return
 	if _tr_spawn:
 		_tr_spawn = false
+		_clear_dropped()
 		_start_full("F_SPAWN")
 		return
 	if _full_active:
@@ -379,6 +416,11 @@ func _consume_triggers() -> void:
 		return
 	if _tr_fire:
 		_tr_fire = false
+		# Every firearm kicks the torso back a little (the recoil of a machine
+		# gun burst): the knife and the grenade throw raise the same event.
+		if WEAPON_CLASS.has(_c_weapon_id):
+			_recoil = 1.0
+			_fire_recent = 0.35
 		match _weapon_class():
 			"BOLT":
 				_play_upper_once("U_BOLT_RACK")
@@ -435,6 +477,109 @@ func _start_full(clip: String) -> void:
 
 func _weapon_class() -> String:
 	return WEAPON_CLASS.get(_c_weapon_id, "RIFLE")
+
+
+## Torso tilt (up, roll) in radians: look pitch + shot recoil + hit flinch.
+func upper_tilt() -> Vector2:
+	var up := clampf(_c_pitch, -AIM_PITCH_LIMIT, AIM_PITCH_LIMIT) + RECOIL_PITCH * _recoil - FLINCH_PITCH * _flinch
+	var roll := FLINCH_ROLL * _flinch * _flinch_side
+	return Vector2(up, roll)
+
+
+## Aim offset on spine_03 (and with it the arms, the weapon and the head).
+## Runs after the layer players advance. It rotates the upper body about the
+## skeleton's right-left / forward axes so that the visible barrel ends up on
+## the fighter's aim line (look pitch + recoil - flinch, plus the flinch roll).
+## Because the rotation is computed from the barrel direction of the current
+## clip pose, the torso lean of the lower-body clips (walk, crouch, landing)
+## and the carry offset of the U clips are compensated in the same step.
+func _apply_upper_tilt() -> void:
+	if _spine_idx < 0:
+		return
+	var tr := upper_tilt()
+	var g := _sk.get_bone_global_pose(_spine_idx)
+	var target := Vector3(0.0, sin(tr.x), cos(tr.x))
+	var r := Basis.IDENTITY
+	var hb := _sk.find_bone("hand_r")
+	if _grip_ready and hb >= 0:
+		var pose := _sk.get_bone_global_pose(hb)
+		var barrel := (pose.basis * _grip_x.basis * _grip_conv * Vector3(0.0, 0.0, -1.0)).normalized()
+		if barrel.dot(target) < 0.99999:
+			# Aiming or shooting: the barrel is locked to the aim line. Otherwise
+			# (walking / crouching carry) half of the correction keeps the clip
+			# pose (the hunched crouch, the ready carry) while staying close.
+			var w := 1.0
+			if not (_c_aiming or _fire_recent > 0.0):
+				if _c_sprinting:
+					w = 0.0  # keep the authored sprint carry (weapon high across the chest)
+				elif _speed > 0.6 and not _crouching:
+					w = 1.0  # walking carry: barrel on the look line
+				else:
+					w = 0.5  # idle / crouch: keep half of the clip pose (hunched crouch)
+			r = Basis(Quaternion.IDENTITY.slerp(Quaternion(barrel, target), w))
+	else:
+		r = Basis(Vector3(1.0, 0.0, 0.0), -tr.x)
+	if absf(tr.y) > 0.0001:
+		r = Basis(Vector3(0.0, 0.0, 1.0), tr.y) * r
+	_sk.set_bone_global_pose(_spine_idx, Transform3D(r * g.basis, g.origin))
+
+
+## Called by the match when this fighter takes damage. `from_dir` is the
+## world-space travel direction of the bullet (attacker -> target).
+func on_hit(from_dir: Vector3) -> void:
+	_flinch = 1.0
+	var d := Vector2(from_dir.x, from_dir.z)
+	if d.length() > 0.001:
+		var right := Vector2(cos(_c_yaw), -sin(_c_yaw))
+		_flinch_side = 1.0 if d.normalized().dot(right) >= 0.0 else -1.0
+
+
+## Shows the muzzle flash at the Muzzle node of the visible weapon.
+func flash() -> void:
+	if _weapon_show == "":
+		return
+	var holder: Node3D = _weapons.get(_weapon_show)
+	if holder == null or not holder.visible:
+		return
+	_ensure_flash(holder)
+	if _flash_quad == null:
+		return
+	_flash_until_ms = Time.get_ticks_msec() + FLASH_TIME_MS
+	_flash_quad.rotation.z = randf() * TAU
+	_flash_quad.scale = Vector3.ONE * randf_range(0.8, 1.3)
+	_flash_quad.visible = true
+
+
+func flash_shown() -> bool:
+	return _flash_quad != null and _flash_quad.visible
+
+
+func _ensure_flash(holder: Node3D) -> void:
+	if _flash_quad != null and _flash_kind == _weapon_show and is_instance_valid(_flash_quad) and _flash_quad.get_parent() != null:
+		return
+	if _flash_quad != null and is_instance_valid(_flash_quad):
+		_flash_quad.queue_free()
+	_flash_quad = null
+	var mz := holder.find_child("Muzzle", true, false) as Node3D
+	if mz == null:
+		return
+	var q := MeshInstance3D.new()
+	q.name = "MuzzleFlash"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.42, 0.42)
+	q.mesh = quad
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.82, 0.45)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.no_depth_test = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.material_override = m
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.visible = false
+	mz.add_child(q)
+	_flash_quad = q
+	_flash_kind = _weapon_show
 
 
 func _play_lower(clip: String, blend: float, speed_scale: float) -> void:
@@ -666,6 +811,8 @@ func _set_weapon(kind: String) -> void:
 	if kind == _weapon_show:
 		return
 	_weapon_show = kind
+	if _flash_quad != null and is_instance_valid(_flash_quad):
+		_flash_quad.visible = false
 	for k in _weapons:
 		var n: Node3D = _weapons[k]
 		if n != null:
@@ -692,18 +839,28 @@ func _update_weapon() -> void:
 	if not _grip_ready or _sk == null:
 		return
 	var kind := ""
-	if _c_alive:
-		if _full_active:
-			var clip := str(_full_ap.current_animation)
-			if clip.begins_with("F_MELEE"):
-				kind = "knife"
-			elif clip.begins_with("F_GRENADE"):
-				# The grenade leaves the hand at the release frame (t ~ 0.30 of the clip).
+	var death_clip := false
+	if _full_active:
+		var clip := str(_full_ap.current_animation)
+		if clip.begins_with("F_MELEE"):
+			kind = "knife"
+		elif clip.begins_with("F_GRENADE"):
+			# The grenade leaves the hand at the release frame (t ~ 0.30 of the clip).
+			if _c_alive:
 				var dur := _full_ap.get_animation(clip).length
 				if dur > 0.0 and _full_ap.current_animation_position < 0.31 * dur:
 					kind = "frag_grenade"
-		elif _c_weapon_id != &"":
-			kind = String(_c_weapon_id)
+		elif clip.begins_with("F_DEATH"):
+			# The weapon stays in the hand during the fall and is then dropped
+			# flat on the ground beside the body (audit ANIM-009).
+			death_clip = true
+			if not _dropped:
+				kind = String(_c_weapon_id) if _c_weapon_id != &"" else ""
+		elif clip.begins_with("F_SPAWN"):
+			# The respawned fighter rises with the weapon already in hand.
+			kind = String(_c_weapon_id) if _c_weapon_id != &"" else ""
+	elif _c_alive and _c_weapon_id != &"":
+		kind = String(_c_weapon_id)
 	_set_weapon(kind)
 	if kind == "":
 		return
@@ -715,3 +872,42 @@ func _update_weapon() -> void:
 		return
 	var pose := _sk.get_bone_global_pose(hb)
 	holder.transform = _sk.transform * pose * _grip_x * Transform3D(_grip_conv, Vector3.ZERO)
+	if death_clip and _full_ap.current_animation_position > 0.15 and holder.global_position.y < DROP_HAND_Y:
+		_drop_weapon(kind, holder.global_position)
+
+
+## Lays a copy of the weapon flat on the ground at `at` (world) and hides the
+## one in the hand.
+func _drop_weapon(kind: String, at: Vector3) -> void:
+	_dropped = true
+	_set_weapon("")
+	if not _weapon_scenes.has(kind):
+		var path := WEAPON_PATH % kind
+		_weapon_scenes[kind] = load(path) if ResourceLoader.exists(path) else null
+	var ps: PackedScene = _weapon_scenes[kind]
+	if ps == null:
+		return
+	if _drop_node == null:
+		_drop_node = Node3D.new()
+		_drop_node.name = "DroppedWeapon"
+		add_child(_drop_node)
+	var inst: Node3D = ps.instantiate()
+	_drop_node.add_child(inst)
+	# Barrel horizontal and the receiver on its side: roll 90 deg, yaw like the body.
+	var yaw := _c_yaw + randf_range(-0.6, 0.6)
+	var flat := Basis(Vector3(0.0, 1.0, 0.0), yaw) * Basis(Vector3(0.0, 0.0, 1.0), PI * 0.5)
+	inst.global_transform = Transform3D(flat, Vector3(at.x, 0.045, at.z))
+
+
+func _clear_dropped() -> void:
+	_dropped = false
+	if _drop_node != null and is_instance_valid(_drop_node):
+		for c in _drop_node.get_children():
+			c.queue_free()
+
+
+## World position of the dropped weapon model (Vector3.ZERO when none).
+func dropped_position() -> Vector3:
+	if _drop_node == null or _drop_node.get_child_count() == 0:
+		return Vector3.ZERO
+	return (_drop_node.get_child(0) as Node3D).global_position

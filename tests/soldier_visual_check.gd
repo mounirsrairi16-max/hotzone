@@ -56,7 +56,9 @@ func _run() -> void:
 	var idle_hand := _bone("hand_l")
 	print("   idle: min_y=%.3f hand_l=%s head_y=%.3f foot_l=%s foot_r=%s" % [idle_min, str(idle_hand.snapped(Vector3(0.001, 0.001, 0.001))), _bone("head").y, str(_bone("foot_l").snapped(Vector3(0.001, 0.001, 0.001))), str(_bone("foot_r").snapped(Vector3(0.001, 0.001, 0.001)))])
 	_check("idle: feet on the ground", absf(idle_min) < 0.03)
-	_check("idle: hands hold the weapon in front", absf(idle_hand.x) < 0.42 and idle_hand.y > 0.70 and idle_hand.y < 1.15 and idle_hand.z < -0.15)
+	# The carry pose was raised to the lower chest (audit ANIM-006): the left hand
+	# on the fore-end sits at ~1.15-1.30 m instead of the old hip ~1.05 m.
+	_check("idle: hands hold the weapon in front", absf(idle_hand.x) < 0.42 and idle_hand.y > 0.70 and idle_hand.y < 1.32 and idle_hand.z < -0.15)
 	_dump("idle")
 
 	# --- Run ------------------------------------------------------------------
@@ -144,6 +146,63 @@ func _run() -> void:
 	_check("third-person AK-47 is shown in the hand", holder != null and holder.is_visible_in_tree() and _v._weapon_show == "ak47")
 	_check("muzzle_position() returns the barrel tip of the shown weapon (not the eye)", mz_node != null and mz.distance_to(mz_node.global_position) < 0.002 and mz.distance_to(hand) > 0.25)
 
+	# --- Aim pitch, recoil, muzzle flash, hit flinch (audit ANIM-006..010) -----
+	st.pitch = 0.0
+	st.aiming = false
+	_v.update_from(st, st, 0.0)
+	_step(20)
+	var err0 := _barrel_error(holder, 0.0)
+	print("   carry: hand_l=%s clip=%s barrel_err=%.1f deg" % [str(_bone("hand_l")), _v._cur_upper, err0])
+	# Audit target was < 8 deg aiming / < 12 deg walking; the barrel-lock aim offset
+	# brings the visible barrel onto the look line, so this is checked tighter.
+	_check("idle carry: barrel on the look line (< 4 deg)", _v._cur_upper == "U_RIFLE_IDLE" and err0 < 4.0)
+	# Walking without aim (U_*_MOVE) must keep the barrel close to the look line.
+	st.velocity = Vector3(0.0, 0.0, -4.2)
+	st.pitch = 0.15
+	_v.update_from(st, st, 0.0)
+	_step(40)
+	var err_move := _barrel_error(holder, 0.15)
+	print("   move p=0.15: clip=%s barrel_err=%.1f deg" % [_v._cur_upper, err_move])
+	_check("walking carry (U_RIFLE_MOVE): barrel on the look line (< 4 deg)", _v._cur_upper == "U_RIFLE_MOVE" and err_move < 4.0)
+	# Aiming while walking: U_*_AIM and the torso/weapon follow the look pitch.
+	st.aiming = true
+	st.pitch = 0.40
+	_v.update_from(st, st, 0.0)
+	_step(40)
+	var err_aim := _barrel_error(holder, 0.40)
+	print("   aim+walk p=0.40: clip=%s tilt=%s barrel_err=%.1f deg" % [_v._cur_upper, str(_v.upper_tilt().snapped(Vector2(0.001, 0.001))), err_aim])
+	_check("aiming while walking keeps U_RIFLE_AIM", _v._cur_upper == "U_RIFLE_AIM")
+	_check("aiming while walking: barrel on the aim line at +23 deg look (< 4 deg)", err_aim < 4.0)
+	# Recoil on a shot.
+	st.aiming = false
+	st.velocity = Vector3.ZERO
+	st.pitch = 0.0
+	_v.update_from(st, st, 0.0)
+	_step(30)
+	var up_before := _v.upper_tilt().x
+	st.action_seq += 1
+	_v.update_from(st, st, 0.0)
+	_step(1)
+	var up_after := _v.upper_tilt().x
+	print("   recoil: before=%.3f after=%.3f (kick %.3f rad)" % [up_before, up_after, up_after - up_before])
+	_check("a rifle shot kicks the torso up/back (recoil impulse)", _v._recoil > 0.8 and up_after > up_before + 0.03)
+	_step(14)
+	_check("recoil settles within 0.25 s", _v._recoil <= 0.0)
+	# Muzzle flash on the weapon's Muzzle node.
+	_v.flash()
+	var flash_now := _v.flash_shown() and _v._flash_quad != null and _v._flash_quad.get_parent() == mz_node
+	OS.delay_msec(80)
+	_v._process(0.0)
+	print("   flash: shown_at_muzzle=%s shown_after_80ms=%s" % [str(flash_now), str(_v.flash_shown())])
+	_check("muzzle flash shows at the weapon Muzzle node and hides after ~55 ms", flash_now and not _v.flash_shown())
+	# Hit flinch.
+	_v.on_hit(Vector3(1.0, 0.0, 0.0))
+	var tilt_hit := _v.upper_tilt()
+	print("   flinch: tilt=%s" % str(tilt_hit.snapped(Vector2(0.001, 0.001))))
+	_check("hit flinch jerks the torso (back pitch + side roll)", _v._flinch > 0.8 and tilt_hit.x < 0.0 and absf(tilt_hit.y) > 0.02)
+	_step(20)
+	_check("hit flinch settles within 0.35 s", _v._flinch <= 0.0)
+
 	# --- Visibility / position ------------------------------------------------
 	st.stance = PlayerSimState.Stance.STAND
 	st.velocity = Vector3.ZERO
@@ -151,14 +210,22 @@ func _run() -> void:
 	_step(30)
 	st.alive = false
 	_v.update_from(st, st, 0.0)
+	_step(18)
+	print("   death t=0.3s: head_y=%.3f weapon=%s hand_y=%.3f" % [_bone("head").y, _v._weapon_show, _bone("hand_r").y])
+	_check("weapon stays in the hand while the fighter is falling (audit ANIM-009)", _v._weapon_show == "ak47" and holder.is_visible_in_tree())
 	_step(60)
 	var death_head := _bone("head").y
-	print("   death: head_y=%.3f visible=%s" % [death_head, str(_v.visible)])
+	var dropped := _v.dropped_position()
+	print("   death: head_y=%.3f visible=%s weapon_in_hand=%s dropped=%s dropped_y=%.3f dropped_owner=%s" % [death_head, str(_v.visible), _v._weapon_show, str(_v._dropped), dropped.y, str(_v._drop_node.get_parent() == _v if _v._drop_node != null else false)])
 	_check("dead fighter plays the collapse (stays visible, body on the floor)", _v.visible and death_head < 0.75)
+	_check("dead fighter drops the weapon flat on the ground beside the body", _v._dropped and not holder.is_visible_in_tree() and _v._drop_node.get_child_count() == 1 and dropped.y > 0.0 and dropped.y < 0.2 and absf(dropped.x) < 3.0 and absf(dropped.z) < 3.0)
 	st.alive = true
+	st.life_gen += 1
 	_v.update_from(st, st, 0.0)
 	_step(15)
+	print("   respawn: full=%s clip=%s weapon=%s head_y=%.3f" % [str(_v._full_active), str(_v._full_ap.current_animation), _v._weapon_show, _bone("head").y])
 	_check("respawned fighter is visible and rising", _v.visible and _bone("head").y > 0.5)
+	_check("respawned fighter holds the weapon while rising (F_SPAWN, audit ANIM-009)", _v._full_active and _v._weapon_show == "ak47" and holder.is_visible_in_tree())
 
 	# Save the captured poses for the Blender render.
 	var dump_abs := ProjectSettings.globalize_path(DUMP_PATH)
@@ -174,6 +241,20 @@ func _run() -> void:
 	print("SOLDIER_VISUAL_CHECK %s" % ("PASS" if _fails == 0 else "FAIL"))
 	_v.queue_free()
 	quit(0 if _fails == 0 else 1)
+
+
+## Angle (degrees) between the visible barrel of `holder` and the simulation
+## aim direction for `pitch` (yaw 0).
+func _barrel_error(holder: Node3D, pitch: float) -> float:
+	_sk.force_update_all_bone_transforms()
+	_v._update_weapon()
+	_sk.force_update_all_bone_transforms()
+	var h: Node3D = _v._weapons.get(_v._weapon_show) if holder == null else holder
+	if h == null or not h.is_visible_in_tree():
+		return 999.0
+	var barrel := (-h.global_transform.basis.z).normalized()
+	var aim := WeaponSim.aim_direction(0.0, pitch)
+	return rad_to_deg(acos(clampf(barrel.dot(aim), -1.0, 1.0)))
 
 
 func _state() -> PlayerSimState:

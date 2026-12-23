@@ -289,18 +289,14 @@
   "layer": "U",
   "loop": true,
   "bones": 40,
-  "clamps": {
-   "upperarm_l": 0.0302
-  }
+  "clamps": {}
  },
  "U_SHOTGUN_MOVE": {
   "frames": 24,
   "layer": "U",
   "loop": true,
   "bones": 40,
-  "clamps": {
-   "upperarm_l": 0.0431
-  }
+  "clamps": {}
  },
  "U_SHOTGUN_SPRINT": {
   "frames": 18,
@@ -329,7 +325,7 @@
   "loop": false,
   "bones": 40,
   "clamps": {
-   "upperarm_l": 0.048
+   "upperarm_l": 0.0294
   }
  },
  "U_BOLT_IDLE": {
@@ -372,9 +368,7 @@
   "layer": "U",
   "loop": false,
   "bones": 40,
-  "clamps": {
-   "upperarm_l": 0.0017
-  }
+  "clamps": {}
  },
  "U_LEVER_IDLE": {
   "frames": 90,
@@ -479,9 +473,7 @@
   "layer": "U",
   "loop": false,
   "bones": 40,
-  "clamps": {
-   "upperarm_l": 0.0315
-  }
+  "clamps": {}
  },
  "U_m700_RELOAD": {
   "frames": 90,
@@ -515,9 +507,7 @@
   "layer": "U",
   "loop": false,
   "bones": 40,
-  "clamps": {
-   "upperarm_l": 0.0255
-  }
+  "clamps": {}
  },
  "U_SHOTGUN_RELOAD_SHELL": {
   "frames": 15,
@@ -533,9 +523,7 @@
   "layer": "U",
   "loop": false,
   "bones": 40,
-  "clamps": {
-   "upperarm_l": 0.0255
-  }
+  "clamps": {}
  },
  "F_MELEE_SLASH_R": {
   "frames": 24,
