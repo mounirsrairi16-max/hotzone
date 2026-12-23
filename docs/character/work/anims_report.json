@@ -152,5 +152,465 @@
   "clamps": {
    "upperarm_l": 0.1769
   }
+ },
+ "L_WALK_FL": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_WALK_FR": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_WALK_L": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_WALK_R": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_WALK_B": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_WALK_BL": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_WALK_BR": {
+  "frames": 22,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_SPRINT_FL": {
+  "frames": 18,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_SPRINT_FR": {
+  "frames": 18,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_FL": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_FR": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_L": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_R": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_B": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_BL": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_CROUCH_BR": {
+  "frames": 20,
+  "layer": "L",
+  "loop": true,
+  "bones": 13,
+  "clamps": {}
+ },
+ "L_LAND_HARD": {
+  "frames": 20,
+  "layer": "L",
+  "loop": false,
+  "bones": 13,
+  "clamps": {
+   "thigh_l": 0.0062,
+   "thigh_r": 0.0062
+  }
+ },
+ "U_SHOTGUN_IDLE": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0302
+  }
+ },
+ "U_SHOTGUN_MOVE": {
+  "frames": 24,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0431
+  }
+ },
+ "U_SHOTGUN_SPRINT": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_SHOTGUN_AIM": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_SHOTGUN_AIR": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_SHOTGUN_RAISE": {
+  "frames": 12,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.048
+  }
+ },
+ "U_BOLT_IDLE": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_BOLT_MOVE": {
+  "frames": 24,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_BOLT_SPRINT": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_BOLT_AIM": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_BOLT_AIR": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_BOLT_RAISE": {
+  "frames": 18,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0017
+  }
+ },
+ "U_LEVER_IDLE": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_LEVER_MOVE": {
+  "frames": 24,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_LEVER_SPRINT": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_LEVER_AIM": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_LEVER_AIR": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_LEVER_RAISE": {
+  "frames": 16,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_PISTOL_IDLE": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_PISTOL_MOVE": {
+  "frames": 24,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_PISTOL_SPRINT": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_PISTOL_AIM": {
+  "frames": 90,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_PISTOL_AIR": {
+  "frames": 18,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_PISTOL_RAISE": {
+  "frames": 9,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_BOLT_RACK": {
+  "frames": 24,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_LEVER_RACK": {
+  "frames": 18,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {}
+ },
+ "U_SHOTGUN_PUMP": {
+  "frames": 16,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0315
+  }
+ },
+ "U_m700_RELOAD": {
+  "frames": 90,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.1769
+  }
+ },
+ "U_lever_RELOAD": {
+  "frames": 105,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0775
+  }
+ },
+ "U_m1911_RELOAD": {
+  "frames": 45,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0775
+  }
+ },
+ "U_SHOTGUN_RELOAD_START": {
+  "frames": 8,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0255
+  }
+ },
+ "U_SHOTGUN_RELOAD_SHELL": {
+  "frames": 15,
+  "layer": "U",
+  "loop": true,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0775
+  }
+ },
+ "U_SHOTGUN_RELOAD_END": {
+  "frames": 8,
+  "layer": "U",
+  "loop": false,
+  "bones": 40,
+  "clamps": {
+   "upperarm_l": 0.0255
+  }
+ },
+ "F_MELEE_SLASH_R": {
+  "frames": 24,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "thigh_l": 0.0013,
+   "thigh_r": 0.0015,
+   "upperarm_r": 0.0161
+  }
+ },
+ "F_MELEE_SLASH_L": {
+  "frames": 24,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "thigh_l": 0.0002,
+   "thigh_r": 0.0
+  }
+ },
+ "F_MELEE_STAB": {
+  "frames": 24,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "thigh_l": 0.0052,
+   "thigh_r": 0.0053
+  }
+ },
+ "F_GRENADE_OVER": {
+  "frames": 20,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "thigh_l": 0.0017,
+   "thigh_r": 0.0017
+  }
+ },
+ "F_GRENADE_UNDER": {
+  "frames": 20,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {}
+ },
+ "F_DEATH_FRONT": {
+  "frames": 45,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "upperarm_l": 0.014,
+   "upperarm_r": 0.014
+  }
+ },
+ "F_DEATH_BACK": {
+  "frames": 45,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "upperarm_l": 0.1063,
+   "upperarm_r": 0.1063
+  }
+ },
+ "F_DEATH_HEAD": {
+  "frames": 40,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {
+   "upperarm_l": 0.106,
+   "upperarm_r": 0.106
+  }
+ },
+ "F_SPAWN": {
+  "frames": 30,
+  "layer": "F",
+  "loop": false,
+  "bones": 53,
+  "clamps": {}
  }
 }

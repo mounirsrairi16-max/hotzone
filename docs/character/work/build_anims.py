@@ -15,6 +15,7 @@ ANIMS_BLEND = os.path.join(HERE, "anims_work.blend")
 sys.path.insert(0, HERE)
 import hz_anim_core as core
 import hz_anim_clips as clips
+import hz_anim_clips2 as clips2
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 OUT_GLB = argv[0]
@@ -45,7 +46,7 @@ print("RIG bones=%d order0=%s" % (len(rig.order), rig.order[:3]))
 
 layer_bones = {"L": core.lower_bones(rig), "U": core.upper_bones(rig), "F": core.all_bones(rig)}
 report = {}
-for clip in clips.CLIPS:
+for clip in (clips.CLIPS + clips2.CLIPS2):
     if ONLY and clip["name"] not in ONLY:
         continue
     poses = clip["fn"](rig)

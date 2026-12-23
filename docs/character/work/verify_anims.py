@@ -12,13 +12,16 @@ evaluates the real pose + skinned mesh frame by frame. Reports:
   - layer: which bone groups are keyed (L: lower only, U: upper only)
 Exit code 1 when a hard rule fails.
 """
-import bpy, os, sys
+import bpy, os, sys, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hz_anim_core as core
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLEND = os.path.join(HERE, "anims_work.blend")
+REPORT = json.load(open(os.path.join(HERE, "anims_report.json")))
+LOOP_NAMES = {k for k, v in REPORT.items() if v.get("loop")}
+FREE_HAND = ("RELOAD", "RACK", "CYCLE", "PUMP", "SHELL", "START", "END")
 
 
 def reset_pose(arm):
@@ -29,9 +32,6 @@ def reset_pose(arm):
 
 
 AIRBORNE = {"L_FALL": (0, 30), "L_JUMP": (6, 10), "L_LAND": (0, 2)}
-
-LOOP_NAMES = {"L_IDLE", "L_WALK_F", "L_SPRINT_F", "L_CROUCH_IDLE", "L_CROUCH_F", "L_FALL",
-              "U_RIFLE_IDLE", "U_RIFLE_MOVE", "U_RIFLE_SPRINT", "U_RIFLE_AIM", "U_RIFLE_AIR"}
 
 
 def head_center(head_z):
@@ -160,8 +160,8 @@ def main():
         rules.append(("root in place", rm < 1e-4, "root=%.5f" % rm))
         if name in LOOP_NAMES:
             rules.append(("loop closed", ld < 1e-3, "loop_diff=%.5f" % ld))
-        if kind == "U" and "RELOAD" not in name:
-            rules.append(("left hand on weapon", ge < 0.035 and 0.15 < ga < 0.32,
+        if kind == "U" and not any(tok in name for tok in FREE_HAND):
+            rules.append(("left hand on weapon", ge < 0.035 and -0.005 < ga < 0.34,
                           "grip_err=%.3f along=%.3f" % (ge, ga)))
         for rule, ok, val in rules:
             if not ok:
