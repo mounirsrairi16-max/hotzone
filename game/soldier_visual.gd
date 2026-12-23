@@ -59,6 +59,7 @@ const UPPER_BONES: Array[String] = ["clavicle_l", "clavicle_r", "upperarm_l", "u
 static var _scene: PackedScene
 static var _lib: AnimationLibrary
 static var _layer_libs: Dictionary = {}
+static var _f_unkeyed: Array[String] = []
 
 var _prev_pos := Vector3.ZERO
 var _curr_pos := Vector3.ZERO
@@ -354,9 +355,46 @@ func _consume_triggers() -> void:
 				_play_upper_once("U_SHOTGUN_PUMP")
 
 
+## Bones of the L/U layers that no F_* clip keys (Root, ball_l, ball_r). The F
+## clips leave those bones at rest, so they are set to rest when a full-body
+## clip starts; otherwise they would keep the last locomotion pose under it.
+static func _f_unkeyed_bones() -> Array[String]:
+	if not _f_unkeyed.is_empty():
+		return _f_unkeyed
+	var keys := {}
+	var src := _animation_library()
+	if src != null:
+		for n in src.get_animation_list():
+			if not str(n).begins_with("F_"):
+				continue
+			var anim := src.get_animation(n)
+			for t in anim.get_track_count():
+				var path := str(anim.track_get_path(t))
+				keys[path.get_slice(":", path.get_slice_count(":") - 1)] = true
+	for b in LOWER_BONES:
+		if not keys.has(b):
+			_f_unkeyed.append(b)
+	for b in UPPER_BONES:
+		if not keys.has(b):
+			_f_unkeyed.append(b)
+	return _f_unkeyed
+
+
+func _reset_f_unkeyed() -> void:
+	for bn in _f_unkeyed_bones():
+		var i := _sk.find_bone(bn)
+		if i < 0:
+			continue
+		var rest := _sk.get_bone_rest(i)
+		_sk.set_bone_pose_position(i, rest.origin)
+		_sk.set_bone_pose_rotation(i, rest.basis.get_rotation_quaternion())
+		_sk.set_bone_pose_scale(i, rest.basis.get_scale())
+
+
 func _start_full(clip: String) -> void:
 	if _full_ap == null or not _full_ap.has_animation(clip):
 		return
+	_reset_f_unkeyed()
 	_full_ap.play(clip, 0.06)
 	_full_active = true
 	_full_left = maxf(_full_ap.get_animation(clip).length - 0.02, 0.05)
@@ -414,6 +452,10 @@ func _travel_dir() -> String:
 func _update_lower(delta: float) -> void:
 	if _lower_lock > 0.0:
 		_lower_lock -= delta
+		# The L_JUMP lock happens in the air: count it in the air time so the
+		# soft / hard landing split sees the whole fall, not just its tail.
+		if _c_move_state != PlayerSimState.Move.GROUND and _c_move_state != PlayerSimState.Move.SLIDE:
+			_air_time += delta
 		_lower_ap.advance(delta)
 		return
 	var on_floor := _c_move_state == PlayerSimState.Move.GROUND or _c_move_state == PlayerSimState.Move.SLIDE

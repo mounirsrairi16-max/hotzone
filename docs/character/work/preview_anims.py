@@ -1,12 +1,16 @@
 """HOTZONE - render preview contact sheets of the built animation clips.
 
-Run from the workspace root:
-  tools/bin/blender -b --python friend_hotzone/docs/character/work/preview_anims.py -- <L|U|all> [frames_per_clip]
+Run from the workspace root (after build_anims.py wrote anims_work.blend):
+  tools/bin/blender -b --python friend_hotzone/docs/character/work/preview_anims.py -- <L|U|R|F|all> [frames_per_clip] [CLIP,CLIP]
 
 Opens anims_work.blend, adds a grey rifle box rigidly bound to the right hand
 (weapon frame reconstructed from the hand_r pose), a floor and lights, renders
 each chosen frame with Cycles (CPU) and writes contact sheets to
-docs/character/work/previews/<GROUP>.png (one row per clip).
+docs/character/work/previews/<GROUP>_sheet.jpg (one row per clip, 79 clips):
+  L  27 lower-body clips (paired with U_RIFLE_IDLE so the arms hold the weapon)
+  U  30 upper-body clips (5 classes x IDLE/MOVE/SPRINT/AIM/AIR/RAISE)
+  R  13 reloads (8), shotgun reload parts and bolt / lever / pump cycles
+  F   9 full-body one-shots (melee, grenade, death, spawn)
 """
 import bpy, os, sys, math, time
 import numpy as np
@@ -24,10 +28,23 @@ TMP = "/tmp/hz_prev"
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(TMP, exist_ok=True)
 
+import json
+ONLY = set(argv[2].split(",")) if len(argv) > 2 and argv[2] else None
+REPORT_PATH = os.path.join(HERE, "anims_report.json")
+REPORT = json.load(open(REPORT_PATH)) if os.path.exists(REPORT_PATH) else {}
+
+CLS = ["RIFLE", "SHOTGUN", "BOLT", "LEVER", "PISTOL"]
 L_CLIPS = ["L_IDLE", "L_WALK_F", "L_SPRINT_F", "L_CROUCH_IDLE", "L_CROUCH_F", "L_FALL", "L_JUMP", "L_LAND",
-           "L_TO_CROUCH", "L_TO_STAND"]
-U_CLIPS = ["U_RIFLE_IDLE", "U_RIFLE_MOVE", "U_RIFLE_SPRINT", "U_RIFLE_AIM", "U_RIFLE_AIR", "U_RIFLE_RAISE"]
-R_CLIPS = ["U_ak47_RELOAD", "U_mp5_RELOAD", "U_m14_RELOAD", "U_suomi_RELOAD"]
+           "L_LAND_HARD", "L_TO_CROUCH", "L_TO_STAND",
+           "L_WALK_FL", "L_WALK_FR", "L_WALK_L", "L_WALK_R", "L_WALK_B", "L_WALK_BL", "L_WALK_BR",
+           "L_SPRINT_FL", "L_SPRINT_FR",
+           "L_CROUCH_FL", "L_CROUCH_FR", "L_CROUCH_L", "L_CROUCH_R", "L_CROUCH_B", "L_CROUCH_BL", "L_CROUCH_BR"]
+U_CLIPS = ["U_%s_%s" % (c, st) for c in CLS for st in ["IDLE", "MOVE", "SPRINT", "AIM", "AIR", "RAISE"]]
+R_CLIPS = ["U_ak47_RELOAD", "U_mp5_RELOAD", "U_m14_RELOAD", "U_suomi_RELOAD", "U_m700_RELOAD", "U_lever_RELOAD",
+           "U_m1911_RELOAD", "U_SHOTGUN_RELOAD_START", "U_SHOTGUN_RELOAD_SHELL", "U_SHOTGUN_RELOAD_END",
+           "U_BOLT_RACK", "U_LEVER_RACK", "U_SHOTGUN_PUMP"]
+F_CLIPS = ["F_MELEE_SLASH_R", "F_MELEE_SLASH_L", "F_MELEE_STAB", "F_GRENADE_OVER", "F_GRENADE_UNDER",
+           "F_DEATH_FRONT", "F_DEATH_BACK", "F_DEATH_HEAD", "F_SPAWN"]
 
 def reset_pose(arm):
     for pb in arm.pose.bones:
@@ -147,8 +164,19 @@ def set_upper_camera():
     sc.render.resolution_y = 320
 
 
-L_PAIR = {"U_RIFLE_IDLE": None, "U_RIFLE_MOVE": "L_WALK_F", "U_RIFLE_SPRINT": "L_SPRINT_F", "U_RIFLE_AIM": None,
-          "U_RIFLE_AIR": "L_FALL", "U_RIFLE_RAISE": None}
+def pair_for(name):
+    """The clip of the other layer to play with `name` (None: play it alone)."""
+    if name.startswith("U_"):
+        if name.endswith("_MOVE"):
+            return "L_WALK_F"
+        if name.endswith("_SPRINT"):
+            return "L_SPRINT_F"
+        if name.endswith("_AIR"):
+            return "L_FALL"
+        return "L_IDLE"
+    if name.startswith("L_"):
+        return "U_RIFLE_IDLE"
+    return None
 
 
 def place_weapon():
@@ -207,26 +235,34 @@ def save_sheet(rows, out_path):
 
 
 t0 = time.time()
-for group, names, cam_fn in (("L", L_CLIPS, set_side_camera), ("U", U_CLIPS, set_upper_camera), ("R", R_CLIPS, set_upper_camera)):
+for group, names, cam_fn in (("L", L_CLIPS, set_side_camera), ("U", U_CLIPS, set_upper_camera),
+                             ("R", R_CLIPS, set_upper_camera), ("F", F_CLIPS, set_side_camera)):
     if GROUP not in ("all", group):
         continue
+    if ONLY:
+        names = [n for n in names if n in ONLY]
+        if not names:
+            continue
     cam_fn()
     rows = []
     for name in names:
         tr = [t for t in arm.animation_data.nla_tracks if t.name == name]
         if not tr:
+            print("PREVIEW MISSING %s" % name)
             continue
         tr = tr[0]
-        pair = L_PAIR.get(name) if name.startswith("U_") else None
+        pair = pair_for(name)
         for t2 in arm.animation_data.nla_tracks:
             t2.mute = (t2 != tr and t2.name != pair)
         n = int(round(tr.strips[0].frame_end - tr.strips[0].frame_start))
-        if name.startswith("U_"):
-            frames = [int(round(n * k / float(NFR - 1))) for k in range(NFR)]
-        else:
+        loop = REPORT.get(name, {}).get("loop", name.startswith("L_"))
+        if loop:
             frames = [int(round(n * k / float(NFR))) for k in range(NFR)]
+        else:
+            frames = [int(round(n * k / float(NFR - 1))) for k in range(NFR)]
         files = render_clip(tr, frames, group)
         rows.append(files)
-        print("PREVIEW %-18s frames=%s t=%.0fs" % (name, frames, time.time() - t0))
-    save_sheet(rows, os.path.join(OUT_DIR, "%s_sheet.png" % group))
+        print("PREVIEW %-24s frames=%s t=%.0fs" % (name, frames, time.time() - t0))
+    if rows:
+        save_sheet(rows, os.path.join(OUT_DIR, "%s_sheet.png" % group))
 print("PREVIEW_DONE t=%.0fs" % (time.time() - t0))
