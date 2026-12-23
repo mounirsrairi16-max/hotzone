@@ -135,7 +135,7 @@ cd friend_hotzone && ../tools/bin/godot --headless --path . --import
 
 ملاحظات:
 - `build_anims.py` يكتب `anims_work.blend` و`anims_report.json` في `docs/character/work/` (30 ثانية تقريبًا). `anims_work.blend` (46 MB) غير مرفوع في المستودع؛ يتولّد من الأمر أعلاه، و`verify_anims.py` و`preview_anims.py` يقرآنه.
-- `preview_anims.py` يرسم الصفائح `previews/<L|U|R>_sheet.jpg`. الصور الموجودة حاليًا من الدفعة الأولى (20 مقطعًا)؛ لتحديثها للمقاطع الـ79 وسّع قوائم `L_CLIPS`/`U_CLIPS`/`R_CLIPS` فيه أو خذها من `anims_report.json`.
+- `preview_anims.py` يرسم صفائح Blender `previews/<L|U|R|F>_sheet.jpg` لكل الـ79 مقطعًا (27+30+13+9). لقطات المحرك (Godot) تُصنع بـ `tests/anim_capture.gd` ثم `compose_sheets.py` ← `previews/ingame_*.jpg`، وفحص الطبقات بـ `tests/anim_layers_check.gd`. التفاصيل في `docs/ANIMATION_VISUAL_QA_AR.md`.
 - `hz_anim_core.py` و`verify_anims.py` فيهما مساران: بلندر 4.5 (`action.fcurves`) وبلندر 5.x (إجراءات طبقية slotted actions). لا تحذف أحدهما.
 - `tests/soldier_visual_check.gd` يكتب `docs/character/work/pose_dump.json` (مخرجات اختبار، غير مرفوعة).
 
@@ -145,7 +145,7 @@ cd friend_hotzone && ../tools/bin/godot --headless --path . --import
 
 1. `cd friend_hotzone && ../tools/bin/godot --headless --path . --import` مرة واحدة (يولّد `.godot/` وملفات `.import`).
 2. شغّل الفحوص الأربعة أعلاه. المتوقع: `ANIMS_CHECK PASS`, `SOLDIER_VISUAL_CHECK PASS`, `CHARACTER_CHECK PASS`, `HEADLESS_CHECK OK`.
-3. شغّل اللعبة وتأكد بصريًا من: وقوف/مشي/جري/انحناء في 8 اتجاهات، قفز/هبوط، تبديل السلاح، التلقيم لكل الأسلحة الثمانية، السكين، القنبلة، الموت، الظهور. **هذا الفحص البصري لم يُجرَ بعد** — الأنميشن مُتحقق منه رياضيًا (بلندر) وبرمجيًا (Godot) فقط.
+3. الفحص البصري داخل المحرك جرى لكل الـ79 مقطعًا ولانتقالات آلة الحالة: `tests/anim_capture.gd` ← `previews/ingame_*.jpg` (النتائج والملاحظات والإصلاحان في `docs/ANIMATION_VISUAL_QA_AR.md`). الفحص على هاتف أندرويد حقيقي ما زال مطلوبًا.
 4. راجع §5 واختر: عظام أجزاء السلاح + نقاط الربط (يحتاج عملك في بلندر) قبل مقاطع `FP_*`.
 
 الملفات الأساسية: `assets/models/characters/hotzone_anims.glb` (79 مقطعًا)، `game/soldier_visual.gd` (الربط)، `docs/character/work/hz_anim_clips.py` (الدفعة 1) و`hz_anim_clips2.py` (الدفعة 2) و`hz_anim_core.py` (المولّد/IK) و`build_anims.py` (التصدير) و`verify_anims.py` (الفحص) و`docs/ANIMATION_LIST_AR.md` (قائمة المقاطع).
