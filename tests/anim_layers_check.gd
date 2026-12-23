@@ -170,6 +170,14 @@ func _run() -> void:
 	st.aiming = false
 	_steps(st, 0.30)
 	_check("aim released returns to U_RIFLE_IDLE", _v._cur_upper == "U_RIFLE_IDLE")
+	# Aiming while walking keeps the shouldered aim clip (a step must not drop it to U_RIFLE_MOVE).
+	st.velocity = Vector3(0.0, 0.0, -4.2)
+	st.aiming = true
+	_steps(st, 0.35)
+	_check("aiming while walking keeps U_RIFLE_AIM (not U_RIFLE_MOVE)", _v._cur_lower == "L_WALK_F" and _v._cur_upper == "U_RIFLE_AIM")
+	st.velocity = Vector3.ZERO
+	st.aiming = false
+	_steps(st, 0.30)
 	# Crouch down / stand up from rest -> L_TO_CROUCH / L_TO_STAND, then the target pose.
 	st = _fresh(&"ak47")
 	_reset_sm(st)

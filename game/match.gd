@@ -303,11 +303,19 @@ func _handle_event(e: Dictionary) -> void:
 			var origin: Vector3 = e.origin
 			if shooter == local_id:
 				var w := Weapons.by_id(wid)
-				var strength := 1.0
-				if w != null:
-					strength = clampf(0.45 + w.recoil_kick_degrees * 0.14, 0.35, 1.7)
-				view.on_fire(wid, strength)
-				origin = view.muzzle_position()
+				# Only a firearm has a muzzle flash and a kick: the knife swing and
+				# the grenade throw raise a "fire" event too (sim/weapon_sim.gd),
+				# and the viewmodel used to flash its muzzle on them.
+				if w != null and w.id != &"melee" and w.id != &"frag_grenade":
+					var strength := clampf(0.45 + w.recoil_kick_degrees * 0.14, 0.35, 1.7)
+					view.on_fire(wid, strength)
+					origin = view.muzzle_position()
+			else:
+				# Third person: the tracer and the shot sound leave the visible
+				# weapon muzzle of the shooter, not the simulation's eye point.
+				var sv: SoldierVisual = _visuals.get(shooter)
+				if sv != null:
+					origin = sv.muzzle_position()
 			audio.shot(wid, origin, shooter == local_id)
 			if e.has("end"):
 				effects.tracer(origin, e.end)

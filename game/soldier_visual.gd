@@ -581,7 +581,10 @@ func _update_upper(delta: float) -> void:
 		clip = "U_%s_AIR" % cls
 	elif _c_sprinting and _speed > 1.0 and _c_move_state == PlayerSimState.Move.GROUND:
 		clip = "U_%s_SPRINT" % cls
-	elif _c_aiming and _speed < 2.0 and _c_move_state == PlayerSimState.Move.GROUND:
+	elif _c_aiming and _c_move_state == PlayerSimState.Move.GROUND:
+		# Aiming holds the shouldered pose while walking / crouch-walking too:
+		# before, a single step (speed >= 2 m/s) dropped the rifle back to the
+		# hip pose (U_*_MOVE) between shots.
 		clip = "U_%s_AIM" % cls
 	elif _speed > 0.6:
 		clip = "U_%s_MOVE" % cls
@@ -667,6 +670,21 @@ func _set_weapon(kind: String) -> void:
 		var n: Node3D = _weapons[k]
 		if n != null:
 			n.visible = (k == kind)
+
+
+## World position of the muzzle of the weapon model shown right now (the
+## "Muzzle" node of the weapon GLB), used by the match to start the tracer of a
+## third-person shot at the visible barrel tip. Falls back to chest height when
+## no model is shown.
+func muzzle_position() -> Vector3:
+	if _weapon_show != "" and _weapons.has(_weapon_show):
+		var holder: Node3D = _weapons[_weapon_show]
+		if holder != null and holder.is_visible_in_tree():
+			var mz := holder.find_child("Muzzle", true, false) as Node3D
+			if mz != null:
+				return mz.global_position
+			return holder.global_position
+	return global_position + Vector3(0.0, 1.3, 0.0)
 
 
 ## Picks the model shown this frame and places it on the right hand.

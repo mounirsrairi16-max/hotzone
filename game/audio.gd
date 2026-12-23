@@ -18,6 +18,9 @@ const SHOTS := {
 	&"m1911": ["shot_pistol.wav", -8.0, 1.05],
 	&"lever": ["shot_heavy.wav", -2.0, 0.72],
 	&"melee": ["reload_1.ogg", -10.0, 1.7],
+	# A grenade throw raises a "fire" event too; without this entry it fell back
+	# to shot_rifle.wav (a gunshot for a thrown grenade).
+	&"frag_grenade": ["reload_1.ogg", -12.0, 0.9],
 }
 const STEPS: Array[String] = ["step_1.ogg", "step_2.ogg", "step_3.ogg", "step_4.ogg"]
 

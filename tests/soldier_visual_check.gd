@@ -127,6 +127,23 @@ func _run() -> void:
 	print("   crouch-walk: mesh min_y=%.3f" % cw_floor)
 	_check("crouch-walk: feet do not sink in the ground", cw_floor > -0.06)
 
+	# --- Third-person weapon: the muzzle used to start tracers -----------------
+	st = _state()
+	st.init_weapons([Weapons.by_id(&"ak47")])
+	_v.update_from(null, st, 0.0)
+	_step(30)
+	_sk.force_update_all_bone_transforms()
+	_v._update_weapon()
+	var mz := _v.muzzle_position()
+	var hand := _bone("hand_r")
+	var holder: Node3D = _v._weapons.get("ak47") if _v._weapons.has("ak47") else null
+	var mz_node: Node3D = null
+	if holder != null:
+		mz_node = holder.find_child("Muzzle", true, false) as Node3D
+	print("   weapon: shown=%s muzzle=%s hand_r=%s" % [_v._weapon_show, str(mz), str(hand)])
+	_check("third-person AK-47 is shown in the hand", holder != null and holder.is_visible_in_tree() and _v._weapon_show == "ak47")
+	_check("muzzle_position() returns the barrel tip of the shown weapon (not the eye)", mz_node != null and mz.distance_to(mz_node.global_position) < 0.002 and mz.distance_to(hand) > 0.25)
+
 	# --- Visibility / position ------------------------------------------------
 	st.stance = PlayerSimState.Stance.STAND
 	st.velocity = Vector3.ZERO
