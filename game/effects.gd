@@ -7,6 +7,50 @@ extends Node3D
 
 var _items: Array[Dictionary] = []
 
+static var _flash_tex: ImageTexture
+static var _flash_mat: StandardMaterial3D
+
+
+## Soft star-shaped muzzle flash material (additive, billboard). Cached and
+## shared by the first-person weapon and the third-person soldiers.
+static func flash_material() -> StandardMaterial3D:
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.albedo_texture = _flash_texture()
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_flash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_flash_mat.no_depth_test = true
+		_flash_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_flash_mat.disable_receive_shadows = true
+	return _flash_mat
+
+
+static func _flash_texture() -> ImageTexture:
+	if _flash_tex != null:
+		return _flash_tex
+	const S := 64
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	# Uneven spike directions so the star does not look like a regular shape.
+	var spikes := [0.20, 1.45, 2.60, 3.90, 5.05]
+	for y in S:
+		for x in S:
+			var dx := (x + 0.5) / S * 2.0 - 1.0
+			var dy := (y + 0.5) / S * 2.0 - 1.0
+			var r := sqrt(dx * dx + dy * dy)
+			var a := atan2(dy, dx)
+			var core := exp(-pow(r / 0.16, 2.0))
+			var star := 0.0
+			for k in spikes:
+				var da := wrapf(a - k, -PI, PI)
+				star = maxf(star, exp(-pow(da / 0.11, 2.0)) * exp(-r / 0.42))
+			var edge := clampf(1.0 - r, 0.0, 1.0)
+			var v := clampf(core + 0.85 * star, 0.0, 1.0) * edge * edge
+			img.set_pixel(x, y, Color(1.0, 0.58 + 0.38 * core, 0.18 + 0.62 * core, v))
+	_flash_tex = ImageTexture.create_from_image(img)
+	return _flash_tex
+
 
 ## A thin bright line from `from` to `to` that fades in ~60 ms.
 func tracer(from: Vector3, to: Vector3) -> void:

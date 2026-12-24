@@ -74,15 +74,10 @@ func _ready() -> void:
 	# Muzzle flash: a small unshaded billboard quad and a short light pulse.
 	_flash = MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.26, 0.26)
+	quad.size = Vector2(0.34, 0.34)
 	_flash.mesh = quad
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.albedo_color = Color(1.0, 0.82, 0.45)
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	fm.no_depth_test = true
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash.material_override = fm
+	# Additive star-shaped flash (was a flat opaque square).
+	_flash.material_override = Effects.flash_material()
 	_flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flash.visible = false
 	_muzzle.add_child(_flash)

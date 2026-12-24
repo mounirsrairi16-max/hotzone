@@ -31,17 +31,15 @@ def stand_params():
 
 
 def crouch_params():
-    """Tactical crouch (TC 3-22.9): hips back and down (~35 deg), both knees bent,
-    feet flat, weapon in shoulder pocket, elbows rest in front of knees,
-    body slightly bent forward. Head centre ~1.05 m."""
+    """Deep tactical crouch: hips back and down, torso forward, head centre ~1.05 m."""
     return {
-        "poff": Vector((0.0, 0.100, -0.460)),
-        "pq": qx(0.20),
-        "spine": [qx(0.24), qx(0.17), qx(0.12)],
-        "neck": qx(-0.20), "head": qx(-0.24),
-        "legs": {"l": [Vector((AX, AY, AZ)), Quaternion(), Vector((0.34, -1.0, 0.0))],
-                 "r": [Vector((-AX, AY, AZ)), Quaternion(), Vector((-0.34, -1.0, 0.0))]},
-        "arms": {"l": [-0.40, 0.38, 0.95, 0.0], "r": [-0.40, 0.38, 0.95, 0.0]},
+        "poff": Vector((0.0, 0.090, -0.448)),
+        "pq": qx(0.18),
+        "spine": [qx(0.22), qx(0.15), qx(0.11)],
+        "neck": qx(-0.22), "head": qx(-0.26),
+        "legs": {"l": [Vector((AX, AY, AZ)), Quaternion(), Vector((0.32, -1.0, 0.0))],
+                 "r": [Vector((-AX, AY, AZ)), Quaternion(), Vector((-0.32, -1.0, 0.0))]},
+        "arms": {"l": [-0.42, 0.40, 0.95, 0.0], "r": [-0.42, 0.40, 0.95, 0.0]},
     }
 
 
@@ -197,12 +195,13 @@ def clip_L_IDLE(rig):
         sway = math.sin(ph + 0.5)
         breath = math.sin(2 * ph)
         st = copy_params(base)
-        # athletic ready stance: weight slightly forward (on balls of feet),
-        # subtle left-right weight transfer, deeper breathing in the chest.
-        st["poff"] = Vector((0.006 * sway, 0.006 * breath, -0.006 + 0.004 * breath))
-        st["pq"] = euler(0.025 + 0.008 * breath, 0.008 * sway, 0.010 * sway)
-        st["spine"] = [euler(0.012 + 0.006 * breath, 0.004 * sway), euler(0.010 + 0.006 * breath, 0.005 * sway),
-                       euler(0.006 + 0.004 * breath, 0.003 * sway)]
+        # Stage 1 (realism pass): athletic ready stance. Weight slightly forward
+        # (on the balls of the feet), a subtle left-right weight transfer and a
+        # deeper, slower chest breath (2 cycles per 3 s loop).
+        st["poff"] = Vector((0.006 * sway, 0.006 * breath, -0.004 + 0.004 * breath))
+        st["pq"] = euler(0.020 + 0.008 * breath, 0.008 * sway, 0.010 * sway)
+        st["spine"] = [euler(0.010 - 0.004 * breath, 0.004 * sway), euler(0.008 - 0.004 * breath, 0.005 * sway),
+                       euler(0.004 - 0.003 * breath, 0.003 * sway)]
         st["neck"] = euler(0.012 + 0.010 * breath, 0.0, -0.005 * sway)
         st["head"] = euler(0.016 * breath, 0.025 * math.sin(ph + 1.5), -0.008 * sway)
         poses.append(apply_lower(rig.new_pose(), st))
@@ -217,34 +216,28 @@ def clip_L_WALK_F(rig):
                     toe=0.185, heel=0.05, lift=0.16, x=0.110, y_center=0.05)
 
     def poff(t, ph):
-        # Heel-to-toe gait: smaller vertical bob, smoother; rifle restricts
-        # forward lean (ATP 3-21.18: rifle moves COM anteriorly, restricts arm swing).
-        return Vector((0.012 * math.sin(ph - 0.10), -0.008, -0.055 + 0.035 * math.cos(2 * (ph - TAU * 0.40))))
+        return Vector((0.016 * math.sin(ph - 0.10), -0.010, -0.065 + 0.050 * math.cos(2 * (ph - TAU * 0.40))))
 
     def pq(t, ph):
         c = math.cos(ph)
-        # hip rotation with each stride (FM 21-75: hips rotate with each stride)
-        return euler(0.060, -0.120 * c, -0.050 * math.sin(ph - 0.10))
+        return euler(0.075, -0.100 * c, -0.045 * math.sin(ph - 0.10))
 
     def spine(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        # torso stays level (knees absorb); counter-rotation against hip yaw
-        return [euler(0.040, 0.050 * c, 0.010 * s), euler(0.030, 0.070 * c, 0.010 * s),
-                euler(0.020, 0.055 * c, 0.008 * s)]
+        return [euler(0.045, 0.045 * c, 0.012 * s), euler(0.035, 0.065 * c, 0.012 * s),
+                euler(0.025, 0.050 * c, 0.010 * s)]
 
     def neck(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        # head counter-rotates to stay level (no head bob)
-        return euler(-0.050, -0.040 * c, -0.010 * s)
+        return euler(-0.075, -0.032 * c, -0.012 * s)
 
     def head(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.045, -0.035 * c, -0.012 * s)
+        return euler(-0.070, -0.028 * c, -0.016 * s)
 
     def arms(t, ph):
         c = math.cos(ph)
-        # rifle restricts arm swing (ATP 3-21.18): smaller amplitude, no midline crossing
-        return [0.10 + 0.35 * c, 0.38, 0.95, 0.0], [0.10 - 0.35 * c, 0.38, 0.95, 0.0]
+        return [0.10 + 0.52 * c, 0.38, 0.95, 0.0], [0.10 - 0.52 * c, 0.38, 0.95, 0.0]
 
     return _gait_clip(rig, N, cyc, poff, pq, spine, neck, head, arms)
 
@@ -259,31 +252,28 @@ def clip_L_SPRINT_F(rig):
                     toe=0.19, heel=0.05, lift=0.15, lift_pow=1.3, x=0.088, y_center=0.048)
 
     def poff(t, ph):
-        # Sprint: low CG, forward lean, smaller vertical bob (Fort Benning Rush).
-        return Vector((0.008 * math.sin(ph - 0.10), -0.015, -0.040 + 0.020 * math.cos(2 * (ph - TAU * 0.375))))
+        return Vector((0.010 * math.sin(ph - 0.10), -0.012, -0.044 + 0.024 * math.cos(2 * (ph - TAU * 0.375))))
 
     def pq(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        # deeper forward lean during sprint
-        return euler(0.200 + 0.012 * math.cos(2 * ph), -0.160 * c, -0.045 * s)
+        return euler(0.155 + 0.012 * math.cos(2 * ph), -0.145 * c, -0.040 * s)
 
     def spine(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return [euler(0.110 + 0.006 * math.cos(2 * ph), 0.100 * c, 0.020 * s), euler(0.080, 0.085 * c, 0.018 * s),
-                euler(0.055, 0.065 * c, 0.014 * s)]
+        return [euler(0.095 + 0.006 * math.cos(2 * ph), 0.095 * c, 0.018 * s), euler(0.070, 0.080 * c, 0.016 * s),
+                euler(0.050, 0.060 * c, 0.012 * s)]
 
     def neck(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.130, -0.140 * c, -0.016 * s)
+        return euler(-0.115, -0.125 * c, -0.014 * s)
 
     def head(t, ph):
         c, s = math.cos(ph), math.sin(ph - 0.10)
-        return euler(-0.135, -0.130 * c, -0.020 * s)
+        return euler(-0.120, -0.115 * c, -0.018 * s)
 
     def arms(t, ph):
         c = math.cos(ph)
-        # arms drive hard from the shoulders (90 deg elbows)
-        return [0.35 + 1.00 * c, 0.42, 1.50, 0.0], [0.35 - 1.00 * c, 0.42, 1.50, 0.0]
+        return [0.30 + 0.90 * c, 0.42, 1.45, 0.0], [0.30 - 0.90 * c, 0.42, 1.45, 0.0]
 
     return _gait_clip(rig, N, cyc, poff, pq, spine, neck, head, arms)
 
@@ -449,12 +439,11 @@ POLE_L_UP = Vector((0.62, 0.40, -0.68))
 
 
 def w_hip():
-    # Combat-ready / alert carry (realism batch): stock near the shoulder pocket,
-    # muzzle angled ~20 deg down toward the sector of fire (low-ready / alert),
-    # so the soldier looks over the sights. Matches TC 3-22.9 low-ready /
-    # alert-carry posture; the barrel-lock in game only partially follows the
-    # look line in idle (weight 0) so this pose shows as authored.
-    return Weapon((-0.070, -0.095, 1.260), (0.05, -0.940, -0.335))
+    # Combat-ready carry (batch 3): the grip sits at lower-chest height and the
+    # barrel points along the look line (6.9 deg down, 3.5 deg left) instead of
+    # the old low hip carry (18.6 deg down, 18.4 deg left), which made the
+    # visible muzzle disagree with the tracer by ~30 deg.
+    return Weapon((-0.095, -0.130, 1.205), (0.03, -0.997, -0.08))
 
 
 def w_sprint():
@@ -462,8 +451,7 @@ def w_sprint():
 
 
 def w_aim():
-    # ADS: stock in shoulder pocket, muzzle on the aim line, cheek weld.
-    return Weapon((-0.050, -0.090, 1.340), (0.0, -1.0, 0.0))
+    return Weapon((-0.055, -0.105, 1.325), (0.0, -1.0, 0.0))
 
 
 def w_air():
@@ -488,24 +476,23 @@ def upper_pose(rig, W, along=0.235, up=0.04, right_l=0.0, cl_l=None, cl_r=None, 
 
 
 def clip_U_RIFLE_IDLE(rig):
-    # Realistic alert-ready idle: stock near shoulder pocket, muzzle ~20 deg down,
-    # subtle breathing (chest rise/fall), chin tucked to look over the sights,
-    # shoulders square and pulled back, slight weapon cant (right-handed cant).
+    # Stage 1 (realism pass): alert-ready idle that keeps the combat-ready carry
+    # (w_hip stays on the look line so the muzzle agrees with the tracer).
+    # Chest breath (2 cycles per loop), slight right-hand cant, shoulders pulled
+    # back and down, chin tucked as if looking over the sights.
     poses = []
     for f in range(91):
         t = f / 90.0
         ph = TAU * t
         br = math.sin(ph)
-        # breathing: slow, deep chest rise (2 cycles per 3 s loop)
         breath = math.sin(2 * ph)
-        # subtle weight sway: tiny left-right transfer
-        sway = math.sin(ph + 0.5) * 0.004
-        W = w_hip().tilted(dpitch=0.004 * breath, dyaw=0.006 * math.sin(ph + 0.8), droll=0.012 + 0.004 * br,
-                           shift=Vector((sway, 0.0, 0.004 * breath)))
-        poses.append(upper_pose(rig, W,
-                                cl_l=qz(-0.06), cl_r=qz(0.05),
-                                neck=euler(0.020 + 0.012 * breath, 0.0, -0.004 * sway),
-                                head=euler(0.025 + 0.010 * breath, 0.012 * math.sin(ph + 1.2), -0.006 * sway)))
+        sway = math.sin(ph + 0.5)
+        W = w_hip().tilted(dpitch=0.005 * br, dyaw=0.006 * math.sin(ph + 0.8),
+                           droll=0.004 * br,
+                           shift=Vector((0.002 * sway, 0.0, 0.003 * br)))
+        poses.append(upper_pose(rig, W, cl_l=qz(-0.055), cl_r=qz(0.045),
+                                neck=euler(0.016 + 0.012 * breath, 0.0, -0.004 * sway),
+                                head=euler(0.020 + 0.010 * breath, 0.012 * math.sin(ph + 1.2), -0.006 * sway)))
     return poses
 
 
@@ -541,19 +528,16 @@ def clip_U_RIFLE_SPRINT(rig):
 
 
 def clip_U_RIFLE_AIM(rig):
-    # ADS: cheek weld (head weight on stock), head erect, eye relief consistent,
-    # butt in shoulder pocket, support elbow straight down (TC 3-22.9 / MCRP 3-01A).
     poses = []
     for f in range(91):
         t = f / 90.0
         ph = TAU * t
         br = math.sin(ph)
-        # aiming is stable: minimal sway
-        W = w_aim().tilted(dpitch=0.002 * br, dyaw=0.002 * math.sin(ph + 0.8), droll=0.0,
-                           shift=Vector((0.0, 0.0, 0.001 * br)))
-        poses.append(upper_pose(rig, W, along=0.275, up=0.04, cl_l=qz(-0.10), cl_r=qz(0.08),
-                                neck=euler(0.060 + 0.004 * br, -0.08, 0.0),
-                                head=euler(0.040 + 0.004 * br, -0.07, 0.0),
+        W = w_aim().tilted(dpitch=0.004 * br, dyaw=0.003 * math.sin(ph + 0.8), droll=0.03,
+                           shift=Vector((0.0, 0.0, 0.0015 * br)))
+        poses.append(upper_pose(rig, W, along=0.275, up=0.04, cl_l=qz(-0.12), cl_r=qz(0.10),
+                                neck=euler(0.075 + 0.008 * br, -0.10, 0.02),
+                                head=euler(0.055 + 0.008 * br, -0.09, 0.06),
                                 pole_r=POLE_R_AIM, pole_l=POLE_L_AIM))
     return poses
 
