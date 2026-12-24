@@ -195,15 +195,18 @@ def clip_L_IDLE(rig):
         sway = math.sin(ph + 0.5)
         breath = math.sin(2 * ph)
         st = copy_params(base)
-        # Stage 1 (realism pass): athletic ready stance. Weight slightly forward
-        # (on the balls of the feet), a subtle left-right weight transfer and a
-        # deeper, slower chest breath (2 cycles per 3 s loop).
-        st["poff"] = Vector((0.006 * sway, 0.006 * breath, -0.004 + 0.004 * breath))
-        st["pq"] = euler(0.020 + 0.008 * breath, 0.008 * sway, 0.010 * sway)
-        st["spine"] = [euler(0.010 - 0.004 * breath, 0.004 * sway), euler(0.008 - 0.004 * breath, 0.005 * sway),
+        # Stage 1 (realism pass 2): bladed ready stance.
+        # Lead (left) foot forward ~8.5 cm and turned out, support (right) foot
+        # back ~7.5 cm, hips slightly back and down so the knees stay soft,
+        # weight gently shifting with the breath (2 cycles per 3 s loop).
+        st["poff"] = Vector((0.006 * sway, 0.014, -0.020 + 0.004 * breath))
+        st["pq"] = euler(0.030 + 0.006 * breath, 0.020 + 0.008 * sway, 0.010 * sway)
+        st["spine"] = [euler(0.012 - 0.004 * breath, 0.004 * sway), euler(0.008 - 0.004 * breath, 0.005 * sway),
                        euler(0.004 - 0.003 * breath, 0.003 * sway)]
-        st["neck"] = euler(0.012 + 0.010 * breath, 0.0, -0.005 * sway)
-        st["head"] = euler(0.016 * breath, 0.025 * math.sin(ph + 1.5), -0.008 * sway)
+        st["neck"] = euler(-0.030 + 0.008 * breath, 0.0, -0.004 * sway)
+        st["head"] = euler(-0.034 + 0.006 * breath, 0.020 * math.sin(ph + 1.5), -0.006 * sway)
+        st["legs"]["l"] = [Vector((AX + 0.015, AY - 0.085, AZ)), qz(0.10), Vector((0.18, -1.0, 0.0))]
+        st["legs"]["r"] = [Vector((-AX - 0.010, AY + 0.075, AZ)), qz(-0.10), Vector((-0.18, -1.0, 0.0))]
         poses.append(apply_lower(rig.new_pose(), st))
     return poses
 
@@ -490,9 +493,12 @@ def clip_U_RIFLE_IDLE(rig):
         W = w_hip().tilted(dpitch=0.005 * br, dyaw=0.006 * math.sin(ph + 0.8),
                            droll=0.004 * br,
                            shift=Vector((0.002 * sway, 0.0, 0.003 * br)))
+        # Pass 2: head held up on the sector (no longer looking down at the
+        # weapon) and a slow, small left-right scan once per 3 s loop.
+        scan = math.sin(ph - 0.25)
         poses.append(upper_pose(rig, W, cl_l=qz(-0.055), cl_r=qz(0.045),
-                                neck=euler(0.016 + 0.012 * breath, 0.0, -0.004 * sway),
-                                head=euler(0.020 + 0.010 * breath, 0.012 * math.sin(ph + 1.2), -0.006 * sway)))
+                                neck=euler(-0.034 + 0.010 * breath, 0.030 * scan, -0.004 * sway),
+                                head=euler(-0.030 + 0.008 * breath, 0.085 * scan, -0.006 * sway)))
     return poses
 
 

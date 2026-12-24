@@ -4,10 +4,7 @@
   "layer": "L",
   "loop": true,
   "bones": 13,
-  "clamps": {
-   "thigh_l": 0.0029,
-   "thigh_r": 0.0029
-  }
+  "clamps": {}
  },
  "L_WALK_F": {
   "frames": 22,

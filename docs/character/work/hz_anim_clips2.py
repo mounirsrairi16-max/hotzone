@@ -277,10 +277,12 @@ def _class_loop_fn(cls, kind):
                 W = wf(cls, "hip").tilted(dpitch=0.005 * br, dyaw=0.006 * math.sin(ph + 0.8),
                                           droll=0.004 * br,
                                           shift=Vector((0.002 * sway, 0.0, 0.003 * br)))
+                # Pass 2: head held up on the sector + slow left-right scan.
+                scan = math.sin(ph - 0.25)
                 poses.append(upper_pose(rig, W, along=c["along"], up=c["up"],
                                         cl_l=qz(-0.055), cl_r=qz(0.045),
-                                        neck=euler(0.016 + 0.012 * breath, 0.0, -0.004 * sway),
-                                        head=euler(0.020 + 0.010 * breath, 0.012 * math.sin(ph + 1.2), -0.006 * sway)))
+                                        neck=euler(-0.034 + 0.010 * breath, 0.030 * scan, -0.004 * sway),
+                                        head=euler(-0.030 + 0.008 * breath, 0.085 * scan, -0.006 * sway)))
         elif kind == "MOVE":
             N = 24
             for f in range(N + 1):

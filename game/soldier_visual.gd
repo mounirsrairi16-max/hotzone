@@ -718,7 +718,9 @@ func _update_upper(delta: float) -> void:
 		return
 	var clip := "U_%s_IDLE" % cls
 	if _c_move_state == PlayerSimState.Move.AIR:
-		clip = "U_%s_AIR" % cls
+		# Aiming or shooting in the air still shoulders the weapon (U_*_AIM):
+		# the one-hand carry (U_*_AIR) is for moving through the air only.
+		clip = "U_%s_AIM" % cls if (_c_aiming or _fire_recent > 0.0) else "U_%s_AIR" % cls
 	elif _c_sprinting and _speed > 1.0 and _c_move_state == PlayerSimState.Move.GROUND:
 		clip = "U_%s_SPRINT" % cls
 	elif _c_aiming and _c_move_state == PlayerSimState.Move.GROUND:
